@@ -1,0 +1,2755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0d10" id="themeColorMeta" />
+  <meta name="description" content="Offline-ready savings challenge, expense tracker, goal planner, and daily streak tracker." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SaveMate" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <title>SaveMate Challenge</title>
+  <style>
+    :root {
+      --bg: #0b0d10;
+      --surface: #14181f;
+      --surface-2: #1c222c;
+      --border: #272f3d;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.16);
+      --accent-ink: #05130a;
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.15);
+      --gold: #f59e0b;
+      --gold-soft: rgba(245, 158, 11, 0.16);
+      --cyan: #06b6d4;
+      --cyan-soft: rgba(6, 182, 212, 0.16);
+      --radius: 18px;
+      --nav-h: 66px;
+    }
+
+    [data-theme="midnight"] {
+      --bg: #020617;
+      --surface: #0f172a;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    [data-theme="ocean"] {
+      --bg: #07111a;
+      --surface: #0e1d2b;
+      --surface-2: #152a3d;
+      --border: #203d57;
+      --text: #f0f9ff;
+      --text-muted: #94a3b8;
+    }
+
+    [data-theme="purple"] {
+      --bg: #0f0a17;
+      --surface: #181126;
+      --surface-2: #231937;
+      --border: #362754;
+      --text: #f5f3ff;
+      --text-muted: #a78bfa;
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent-ink: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      max-width: 480px;
+      margin: 0 auto;
+      padding-bottom: calc(var(--nav-h) + 24px);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-title {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .brand-title span {
+      color: var(--accent);
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 1px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-dot-live {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+      border: 1px solid var(--border);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Main & Pages */
+    main {
+      padding: 14px;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      margin-bottom: 13px;
+    }
+
+    .hero-card {
+      background: linear-gradient(145deg, var(--surface), var(--surface-2));
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 11px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .balance-val {
+      font-size: 2.25rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      margin: 6px 0 13px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 9px 10px;
+      min-width: 0;
+    }
+
+    .stat-tile small {
+      display: block;
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-tile strong {
+      display: block;
+      font-size: 0.96rem;
+      margin-top: 3px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-accent { color: var(--accent); }
+    .c-danger { color: var(--danger); }
+    .c-gold { color: var(--gold); }
+    .c-muted { color: var(--text-muted); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .badge-gold {
+      background: var(--gold-soft);
+      color: var(--gold);
+    }
+
+    .badge-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge-cyan {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 7px;
+      flex-wrap: wrap;
+    }
+
+    /* Forms & Inputs */
+    .field {
+      margin-bottom: 10px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      border-radius: 10px;
+      width: auto;
+    }
+
+    /* Chips */
+    .chips {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Toggle group */
+    .toggle-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .toggle-btn {
+      padding: 9px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .toggle-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Lists */
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .list-item strong {
+      display: block;
+      font-size: 0.86rem;
+      word-break: break-word;
+    }
+
+    .list-item small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .list-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      padding: 4px 6px;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    .del-btn:active {
+      background: var(--bg);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 18px 10px;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Day Group */
+    .day-group {
+      margin-bottom: 12px;
+    }
+
+    .day-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* Challenge Grid */
+    .challenge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .day-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .day-card:active {
+      transform: scale(0.95);
+    }
+
+    .day-card .d-num {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .day-card .d-amt {
+      font-size: 0.94rem;
+      font-weight: 800;
+      margin: 4px 0 2px;
+    }
+
+    .day-card .d-status {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .day-card.done {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .day-card.done .d-amt,
+    .day-card.done .d-status {
+      color: var(--accent);
+    }
+
+    /* Charts & Tables */
+    .chart-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--text-muted);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    td:last-child, th:last-child {
+      text-align: right;
+    }
+
+    /* Physical To-Do */
+    .phys-task-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .phys-task-item.checked {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+
+    .phys-check {
+      width: 26px;
+      height: 26px;
+      min-width: 26px;
+      border-radius: 8px;
+      border: 2px solid var(--border);
+      background: var(--bg);
+      color: var(--accent-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .phys-task-item.checked .phys-check {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .phys-task-body {
+      flex: 1;
+      min-width: 0;
+      cursor: pointer;
+    }
+
+    .phys-task-body strong {
+      display: block;
+      font-size: 0.87rem;
+      word-break: break-word;
+    }
+
+    .phys-task-item.checked .phys-task-body strong {
+      text-decoration: line-through;
+      opacity: 0.85;
+    }
+
+    .phys-task-body small {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Consistency Heatmap */
+    .heatmap-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .hm-cell {
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .hm-cell:active {
+      transform: scale(0.93);
+    }
+
+    .hm-cell.consistent {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hm-cell.partial {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .hm-cell.selected {
+      outline: 2px solid var(--text);
+      outline-offset: 1px;
+    }
+
+    .hm-day {
+      font-size: 0.72rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .hm-pct {
+      font-size: 0.58rem;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    .legend-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Bottom Navigation (Compact 6 tabs for 360px+ screens) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      height: var(--nav-h);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      z-index: 40;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.6rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      min-width: 0;
+    }
+
+    .nav-btn span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Bottom Sheet / Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 60;
+    }
+
+    .overlay.open {
+      display: flex;
+    }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 16px 28px;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 999px;
+      margin: 0 auto 14px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .theme-option {
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .theme-option.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch.active {
+      border-color: var(--text);
+      transform: scale(1.1);
+    }
+
+    .help-box {
+      background: var(--surface-2);
+      border: 1px dashed var(--border);
+      border-radius: 13px;
+      padding: 11px 12px;
+      font-size: 0.77rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .help-box strong {
+      color: var(--text);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      z-index: 80;
+      opacity: 0;
+      transition: all 0.25s ease;
+      pointer-events: none;
+      max-width: 92%;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Install App Banner */
+    .install-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, var(--surface), var(--surface-2));
+      border: 1px solid var(--accent);
+      border-radius: 15px;
+      padding: 10px 12px;
+      margin-bottom: 13px;
+    }
+
+    .install-banner.show {
+      display: flex;
+    }
+
+    .install-banner-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .install-banner-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      flex-shrink: 0;
+    }
+
+    .install-banner-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .install-banner-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .install-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .install-dismiss {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div>
+      <div class="brand-title">Save<span>Mate</span> Challenge</div>
+      <div class="brand-sub" id="headerSub">Dashboard • Offline Ready</div>
+    </div>
+    <div class="header-actions">
+      <div class="theme-dot-live" title="Current Accent" onclick="openSettings()" style="cursor:pointer;"></div>
+      <button class="icon-btn" id="openSettingsBtn" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Install App Banner (shown automatically when installable or on iOS Safari) -->
+    <div class="install-banner" id="installBanner" role="region" aria-label="Install SaveMate">
+      <div class="install-banner-info">
+        <img src="./icons/icon-192.png" alt="SaveMate icon" class="install-banner-icon" />
+        <div style="min-width:0;">
+          <div class="install-banner-title">Add to Home Screen</div>
+          <div class="install-banner-sub" id="installBannerSub">Install for instant offline access</div>
+        </div>
+      </div>
+      <div class="install-banner-actions">
+        <button class="btn btn-primary btn-sm" id="bannerInstallBtn" onclick="triggerInstallApp()">Install</button>
+        <button class="install-dismiss" onclick="dismissInstallBanner()" aria-label="Dismiss install banner">✕</button>
+      </div>
+    </div>
+
+    <!-- PAGE 1: HOME -->
+    <section id="page-home" class="page active">
+      <div class="card hero-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span class="label">Net Savings Balance</span>
+          <span class="badge badge-gold" id="xpBadge">LVL 1 • 0 XP</span>
+        </div>
+        <div class="balance-val" id="homeNet">₹0</div>
+        <div class="grid-3">
+          <div class="stat-tile">
+            <small>Total Saved</small>
+            <strong class="c-accent" id="homeSaved">₹0</strong>
+          </div>
+          <div class="stat-tile">
+            <small>Total Spent</small>
+            <strong class="c-danger" id="homeSpent">₹0</strong>
+          </div>
+          <div class="stat-tile">
+            <small>Today Spent</small>
+            <strong id="homeTodaySpent">₹0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="grid-3" style="margin-bottom:13px;">
+        <button class="btn btn-primary btn-sm" style="width:100%;" onclick="switchPage('save')">+ Save</button>
+        <button class="btn btn-outline btn-sm" style="width:100%;" onclick="switchPage('spend')">- Spend</button>
+        <button class="btn btn-outline btn-sm" style="width:100%;" onclick="toggleHomeAnalytics()">📊 Analytics</button>
+      </div>
+
+      <!-- Collapsible Home Analytics Panel -->
+      <div class="card" id="homeAnalyticsCard" style="display:none;">
+        <div class="card-header">
+          <span class="card-title">📊 Saved vs Spent Overview</span>
+          <button class="btn btn-outline btn-sm" onclick="toggleHomeAnalytics()">Hide</button>
+        </div>
+        <div id="anRatioBar" style="height:12px;border-radius:999px;background:var(--bg);border:1px solid var(--border);overflow:hidden;display:flex;">
+          <div id="anSaveSeg" style="height:100%;background:var(--accent);width:50%;"></div>
+          <div id="anExpSeg" style="height:100%;background:var(--danger);width:50%;"></div>
+        </div>
+        <div class="meta-row" style="margin-bottom:10px;">
+          <span id="anSavePct">Saved: 0%</span>
+          <span id="anExpPct">Spent: 0%</span>
+        </div>
+        <div id="homeCatBreakdown"></div>
+      </div>
+
+      <!-- Active Buy Goal -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="homeGoalTitle">🎯 Active Buy Goal</span>
+          <span class="badge" id="streakBadge">🔥 0 Day Streak</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="homeGoalBar"></div>
+        </div>
+        <div class="meta-row">
+          <span id="homeGoalPct">0% funded</span>
+          <span id="homeGoalEta">Set plan in Save tab</span>
+        </div>
+      </div>
+
+      <!-- Today's Physical 90% Status -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💪 Today's Physical (90% Rule)</span>
+          <button class="btn btn-outline btn-sm" onclick="switchPage('physical')">Open</button>
+        </div>
+        <div class="grid-2">
+          <div class="stat-tile">
+            <small>Today's Status</small>
+            <strong id="homePhysPct">0%</strong>
+          </div>
+          <div class="stat-tile">
+            <small>90% Streak</small>
+            <strong class="c-accent" id="homePhysStreak">0 Days</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Today's Saving Challenge -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">⚡ Today's Challenge</span>
+          <button class="btn btn-outline btn-sm" onclick="switchPage('goal')">View All</button>
+        </div>
+        <div id="homeChallengeBody"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: SAVE (Savings + Buy-Goal Calculator) -->
+    <section id="page-save" class="page">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💰 Add Saving</span>
+          <span class="badge" id="saveTotalBadge">Total: ₹0</span>
+        </div>
+        <div class="chips">
+          <span class="chip" onclick="setVal('saveAmt',50)">₹50</span>
+          <span class="chip" onclick="setVal('saveAmt',100)">₹100</span>
+          <span class="chip" onclick="setVal('saveAmt',200)">₹200</span>
+          <span class="chip" onclick="setVal('saveAmt',500)">₹500</span>
+          <span class="chip" onclick="setVal('saveAmt',1000)">₹1000</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Amount (₹)</label>
+            <input type="number" id="saveAmt" placeholder="e.g. 200" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="saveDate" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Note</label>
+          <input type="text" id="saveNote" placeholder="e.g. Daily save, Bonus" />
+        </div>
+        <button class="btn btn-primary" onclick="addSaving()">Add Saving (+10 XP)</button>
+      </div>
+
+      <!-- Buy-Goal Calculator -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎯 Buy-Goal Calculator</span>
+        </div>
+        <div class="field">
+          <label>What do you plan to buy?</label>
+          <input type="text" id="goalName" placeholder="e.g. New Phone / Royal Enfield" />
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Target Price (₹)</label>
+            <input type="number" id="goalTarget" placeholder="e.g. 15000" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Saving Rate (₹)</label>
+            <input type="number" id="goalRate" placeholder="e.g. 200" inputmode="numeric" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Rate Frequency</label>
+          <select id="goalFreq">
+            <option value="daily">Per Day</option>
+            <option value="monthly">Per Month</option>
+          </select>
+        </div>
+        <button class="btn btn-outline" style="margin-bottom:12px;" onclick="saveGoalPlan()">Update & Calculate ETA</button>
+
+        <div class="stat-tile">
+          <small id="goalCalcLabel">Estimated Time to Reach Goal</small>
+          <strong class="c-accent" id="goalCalcEta" style="white-space:normal;">Set a target & saving rate</strong>
+          <div class="progress-track" style="margin-top:8px;">
+            <div class="progress-fill" id="goalCalcBar"></div>
+          </div>
+          <div class="meta-row">
+            <span id="goalCalcSaved">Saved: ₹0</span>
+            <span id="goalCalcDate">Est. date: —</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Savings History -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Savings History</span>
+          <span class="label" id="savingsCountLabel">0 entries</span>
+        </div>
+        <div class="list" id="savingsList"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: SPEND (Expenses + Daily Chart) -->
+    <section id="page-spend" class="page">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">💸 Add Expense</span>
+          <span class="badge badge-danger" id="expTodayBadge">Today: ₹0</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Amount (₹)</label>
+            <input type="number" id="expAmt" placeholder="e.g. 120" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="expDate" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select id="expCat">
+            <option value="Food">🍔 Food</option>
+            <option value="Fuel/Travel">🏍️ Fuel/Travel</option>
+            <option value="Shopping">🛍️ Shopping</option>
+            <option value="Study">📚 Study</option>
+            <option value="Other">📌 Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Note</label>
+          <input type="text" id="expNote" placeholder="e.g. Lunch, Petrol" />
+        </div>
+        <button class="btn btn-danger" onclick="addExpense()">Record Expense</button>
+      </div>
+
+      <!-- Daily Expense Analytics SVG Bar Chart -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📊 Daily Expense Chart</span>
+          <span class="label">Date vs ₹</span>
+        </div>
+        <div class="chart-wrap" id="expenseChartWrap"></div>
+      </div>
+
+      <!-- Category Filter + Grouped Expenses -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Expenses by Day</span>
+          <span class="label" id="expTotalLabel">Total: ₹0</span>
+        </div>
+        <div class="chips" id="expFilterChips"></div>
+        <div id="expensesGroupedList"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: GOAL (Day-by-Day Saving Challenge) -->
+    <section id="page-goal" class="page">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🎲 Day-by-Day Challenge</span>
+          <span class="badge" id="challengeProgressBadge">0/0 Done</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Total Target (₹)</label>
+            <input type="number" id="chTarget" placeholder="e.g. 2000" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Total Days</label>
+            <input type="number" id="chDays" placeholder="e.g. 20" min="2" max="100" inputmode="numeric" />
+          </div>
+        </div>
+        <div class="toggle-group">
+          <button class="toggle-btn active" id="modeShuffled" onclick="setChallengeMode('shuffled')">🔀 Shuffled / Random</button>
+          <button class="toggle-btn" id="modeProgressive" onclick="setChallengeMode('progressive')">📈 Progressive</button>
+        </div>
+        <div class="grid-2">
+          <button class="btn btn-primary" onclick="generateChallenge()">Create Plan</button>
+          <button class="btn btn-outline" onclick="reshuffleRemaining()">Reshuffle Left</button>
+        </div>
+        <div class="progress-track" style="margin-top:12px;">
+          <div class="progress-fill" id="challengeProgressBar"></div>
+        </div>
+        <div class="meta-row">
+          <span id="challengeCompletedAmt">Saved: ₹0</span>
+          <span id="challengeSumLabel">Total: ₹0</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Challenge Board</span>
+          <span class="label">Tap day to complete</span>
+        </div>
+        <div class="challenge-grid" id="challengeGrid"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: PHYSICAL TO-DO -->
+    <section id="page-physical" class="page">
+      <div class="card hero-card">
+        <div class="card-header">
+          <span class="card-title">💪 Physical To-Do</span>
+          <span class="badge" id="physThresholdBadge">0 / 0</span>
+        </div>
+        <div class="field" style="margin-bottom:10px;">
+          <label>Date</label>
+          <input type="date" id="physDate" onchange="renderPhysical()" />
+        </div>
+        <div class="progress-track" style="height:12px;">
+          <div class="progress-fill" id="physProgressBar"></div>
+        </div>
+        <div class="meta-row">
+          <span id="physProgressText">0 / 0 completed (0%)</span>
+          <span id="physNeedText">Target: 90%</span>
+        </div>
+        <div class="grid-2" style="margin-top:12px;">
+          <button class="btn btn-primary btn-sm" style="width:100%;" onclick="markAllPhysical(true)">✓ Mark All Done</button>
+          <button class="btn btn-outline btn-sm" style="width:100%;" onclick="switchPage('streak')">View Streak →</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="physFormTitle">➕ Add Physical Task</span>
+          <button class="btn btn-outline btn-sm" id="physCancelEditBtn" style="display:none;" onclick="cancelPhysicalEdit()">Cancel</button>
+        </div>
+        <div class="field">
+          <label>Task Name</label>
+          <input type="text" id="physTaskName" placeholder="e.g. Morning Run / Sprints" />
+        </div>
+        <div class="field">
+          <label>Target / Reps / Notes (Optional)</label>
+          <input type="text" id="physTaskTarget" placeholder="e.g. 200m × 4, 30 mins, 3L" />
+        </div>
+        <div class="field">
+          <label>Goal Weight (for 90% Consistency Rule)</label>
+          <select id="physTaskWeight">
+            <option value="core">Core Goal (shares remaining %)</option>
+            <option value="minor10">10% Goal (-10% if missed)</option>
+            <option value="minor5">5% Goal (-5% if missed)</option>
+          </select>
+        </div>
+        <button class="btn btn-primary" id="physSaveBtn" onclick="savePhysicalTask()">Add Task</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Daily Checklist</span>
+          <span class="label" id="physTaskCount">0 tasks</span>
+        </div>
+        <div class="list" id="physTaskList"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 6: STREAK (90% Consistency Tracker) -->
+    <section id="page-streak" class="page">
+      <div class="card hero-card">
+        <div class="card-header">
+          <span class="card-title">🔥 90% Consistency Tracker</span>
+          <span class="badge">≥ 90% Rule</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="stat-tile">
+            <small>Current Streak</small>
+            <strong class="c-accent" id="conCurrentStreak">0 Days</strong>
+          </div>
+          <div class="stat-tile">
+            <small>Longest Streak</small>
+            <strong class="c-gold" id="conLongestStreak">0 Days</strong>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="stat-tile">
+            <small>Total Consistent Days</small>
+            <strong id="conTotalDays">0</strong>
+          </div>
+          <div class="stat-tile">
+            <small>30-Day Consistency Rate</small>
+            <strong id="conOverallRate">0%</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">⚖️ Weighted 90% Deduction Rule</span>
+          <span class="badge">Live Math</span>
+        </div>
+        <div class="help-box" style="margin-bottom:0;">
+          <strong>• Core Goals</strong> share the remaining percentage up to 100%.<br/>
+          <strong>• 10% Goal (-10% if missed):</strong> Missing it alone leaves you at <strong>90%</strong> (still consistent ✓).<br/>
+          <strong>• 5% Goal (-5% if missed):</strong> Missing it alone leaves you at <strong>95%</strong> (still consistent ✓).<br/>
+          <strong>• Missing both (-10% and -5%):</strong> Drops your score to <strong>85%</strong>, breaking the ≥90% streak.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📈 14-Day Trend</span>
+          <span class="label">vs 90% Line</span>
+        </div>
+        <div class="chart-wrap" id="conTrendChart"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">🗓️ 30-Day Heatmap</span>
+          <span class="label">Tap a day</span>
+        </div>
+        <div class="heatmap-grid" id="conHeatmap"></div>
+        <div class="legend-row">
+          <span><i class="legend-dot" style="background:var(--accent-soft);border:1px solid var(--accent);"></i>≥ 90% Consistent</span>
+          <span><i class="legend-dot" style="background:var(--gold-soft);border:1px solid var(--gold);"></i>Partial (&lt;90%)</span>
+          <span><i class="legend-dot" style="background:var(--surface-2);border:1px solid var(--border);"></i>0% / None</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title" id="conDayTitle">Selected Day Breakdown</span>
+          <button class="btn btn-outline btn-sm" onclick="jumpToPhysicalSelectedDate()">Edit Day</button>
+        </div>
+        <div id="conDayBreakdown"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Compact 6-Tab Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-page="home" onclick="switchPage('home')">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-btn" data-page="save" onclick="switchPage('save')">
+      <svg viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <span>Save</span>
+    </button>
+    <button class="nav-btn" data-page="spend" onclick="switchPage('spend')">
+      <svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+      <span>Spend</span>
+    </button>
+    <button class="nav-btn" data-page="goal" onclick="switchPage('goal')">
+      <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01z"/></svg>
+      <span>Goal</span>
+    </button>
+    <button class="nav-btn" data-page="physical" onclick="switchPage('physical')">
+      <svg viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M4 12h16M8 6.5v11M16 6.5v11"/></svg>
+      <span>Physical</span>
+    </button>
+    <button class="nav-btn" data-page="streak" onclick="switchPage('streak')">
+      <svg viewBox="0 0 24 24"><path d="M12 2c.5 4-2 6-2 9a4 4 0 0 0 8 0c0-2-1-4-2-5 1 2 0 4-2 4 0-3 1-5-2-8z"/><path d="M8 22h8"/></svg>
+      <span>Streak</span>
+    </button>
+  </nav>
+
+  <!-- Settings Bottom Sheet -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="card-header">
+        <span class="card-title" style="font-size:1.02rem;">Settings & Theme Studio</span>
+        <button class="btn btn-outline btn-sm" onclick="closeSettings()">Close</button>
+      </div>
+
+      <div class="label" style="margin-bottom:8px;">Theme Presets</div>
+      <div class="theme-grid">
+        <button class="theme-option" data-theme-btn="dark" onclick="setTheme('dark')">🌑 Dark</button>
+        <button class="theme-option" data-theme-btn="midnight" onclick="setTheme('midnight')">🌌 Midnight</button>
+        <button class="theme-option" data-theme-btn="light" onclick="setTheme('light')">☀️ Light</button>
+        <button class="theme-option" data-theme-btn="ocean" onclick="setTheme('ocean')">🌊 Ocean</button>
+        <button class="theme-option" data-theme-btn="purple" onclick="setTheme('purple')">💜 Purple</button>
+      </div>
+
+      <div class="label" style="margin-bottom:8px;">Custom Accent Color</div>
+      <div class="swatch-row">
+        <button class="swatch" style="background:#22c55e" onclick="setAccent('#22c55e')" aria-label="Green"></button>
+        <button class="swatch" style="background:#38bdf8" onclick="setAccent('#38bdf8')" aria-label="Blue"></button>
+        <button class="swatch" style="background:#a855f7" onclick="setAccent('#a855f7')" aria-label="Purple"></button>
+        <button class="swatch" style="background:#f59e0b" onclick="setAccent('#f59e0b')" aria-label="Amber"></button>
+        <button class="swatch" style="background:#f43f5e" onclick="setAccent('#f43f5e')" aria-label="Rose"></button>
+        <input type="color" id="accentPicker" style="width:42px;height:32px;padding:2px;border-radius:8px;cursor:pointer;" oninput="setAccent(this.value)" />
+      </div>
+
+      <div class="label" style="margin-bottom:8px;">Backup & Restore (JSON)</div>
+      <div class="grid-2" style="margin-bottom:14px;">
+        <button class="btn btn-outline" onclick="exportJSON()">⬇️ Export JSON</button>
+        <button class="btn btn-outline" onclick="document.getElementById('importInput').click()">⬆️ Import JSON</button>
+        <input type="file" id="importInput" accept=".json,application/json" style="display:none;" onchange="importJSON(event)" />
+      </div>
+
+      <div class="label" style="margin-bottom:8px;">Add to Home Screen (App Install)</div>
+      <div class="help-box" style="margin-bottom:14px;">
+        <div id="installStatusText" style="margin-bottom:10px;">
+          Install SaveMate on your phone for full-screen launch and offline access.
+        </div>
+        <button class="btn btn-primary" id="settingsInstallBtn" onclick="triggerInstallApp()" style="margin-bottom:10px;">
+          📲 Add to Home Screen
+        </button>
+        <div id="installManualSteps">
+          <strong>Android (Chrome):</strong> Tap <strong>⋮</strong> → <strong>Install app</strong> / <strong>Add to Home screen</strong>.<br/>
+          <strong>iPhone (Safari):</strong> Tap <strong>Share</strong> (□↑) → <strong>Add to Home Screen</strong>.
+        </div>
+      </div>
+
+      <button class="btn btn-danger" onclick="promptReset()">Reset All Data</button>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div class="overlay" id="resetOverlay" style="align-items:center;padding:16px;">
+    <div class="card" style="width:100%;max-width:340px;margin:0;">
+      <div class="card-title" style="margin-bottom:6px;">Reset All Data?</div>
+      <p class="c-muted" style="font-size:0.82rem;margin-bottom:14px;">
+        This will permanently delete all savings, expenses, goals, challenge progress, physical tasks, and streak logs on this device.
+      </p>
+      <div class="grid-2">
+        <button class="btn btn-outline" onclick="closeResetModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmReset()">Reset Everything</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'savemate_challenge_v2';
+    let toastTimer = null;
+    let expenseFilter = 'All';
+    let editingPhysicalTaskId = null;
+    let selectedConsistencyDate = '';
+
+    /* ---- Defensive Helpers ---- */
+    function todayISO() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getIsoDaysAgo(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatINR(num) {
+      const n = Number(num) || 0;
+      return '₹' + Math.round(n).toLocaleString('en-IN');
+    }
+
+    function formatDateShort(iso) {
+      if (!iso || typeof iso !== 'string') return '—';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    }
+
+    function escapeHTML(str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function defaultPhysicalTasks() {
+      return [
+        { id: 'pt-1', name: 'Morning Run / Sprints', target: '200m × 4 or 20 mins', weightType: 'core' },
+        { id: 'pt-2', name: 'Strength Conditioning', target: 'Push-ups, Squats, Core', weightType: 'core' },
+        { id: 'pt-3', name: 'Stretching & Mobility', target: '10–15 mins post-workout', weightType: 'minor10' },
+        { id: 'pt-4', name: 'Hydration / 3L Water', target: 'Track throughout the day', weightType: 'minor5' }
+      ];
+    }
+
+    function normalizeWeightType(wt) {
+      if (wt === 'minor10' || wt === 'minor') return 'minor10';
+      if (wt === 'minor5') return 'minor5';
+      return 'core';
+    }
+
+    function getPhysicalTaskWeightMap() {
+      const tasks = Array.isArray(state.physical.tasks) ? state.physical.tasks : [];
+      const weightMap = {};
+      if (tasks.length === 0) return weightMap;
+
+      const minor10Tasks = tasks.filter(t => normalizeWeightType(t.weightType) === 'minor10');
+      const minor5Tasks = tasks.filter(t => normalizeWeightType(t.weightType) === 'minor5');
+      const coreTasks = tasks.filter(t => normalizeWeightType(t.weightType) === 'core');
+
+      const rawMinorTotal = (minor10Tasks.length * 10) + (minor5Tasks.length * 5);
+
+      if (coreTasks.length === 0) {
+        const scale = rawMinorTotal > 0 ? (100 / rawMinorTotal) : 1;
+        tasks.forEach(t => {
+          const wt = normalizeWeightType(t.weightType);
+          const base = wt === 'minor10' ? 10 : (wt === 'minor5' ? 5 : 1);
+          weightMap[t.id] = base * scale;
+        });
+        return weightMap;
+      }
+
+      const cappedMinorTotal = Math.min(95, rawMinorTotal);
+      const scale = rawMinorTotal > 95 ? (95 / rawMinorTotal) : 1;
+      const coreEach = (100 - cappedMinorTotal) / coreTasks.length;
+
+      tasks.forEach(t => {
+        const wt = normalizeWeightType(t.weightType);
+        if (wt === 'minor10') weightMap[t.id] = 10 * scale;
+        else if (wt === 'minor5') weightMap[t.id] = 5 * scale;
+        else weightMap[t.id] = coreEach;
+      });
+      return weightMap;
+    }
+
+    function getPhysicalDayStats(isoDate) {
+      const tasks = Array.isArray(state.physical.tasks) ? state.physical.tasks : [];
+      const total = tasks.length;
+      const doneIds = Array.isArray(state.physical.logs[isoDate]) ? state.physical.logs[isoDate] : [];
+      const validDoneIds = tasks.filter(t => doneIds.includes(t.id)).map(t => t.id);
+      const completed = validDoneIds.length;
+
+      const weightMap = getPhysicalTaskWeightMap();
+      const rawPct = tasks.reduce((sum, t) => sum + (validDoneIds.includes(t.id) ? (weightMap[t.id] || 0) : 0), 0);
+      const missedPct = Math.max(0, 100 - rawPct);
+      const pct = total > 0 ? Math.round(rawPct) : 0;
+
+      const pctRemaining = Math.max(0, 90 - rawPct);
+      const remaining = pctRemaining > 0.01 ? `${Math.ceil(pctRemaining)}%` : '0%';
+      const consistent = total > 0 && rawPct >= 89.9;
+      const mathText = total === 0
+        ? 'Add tasks to begin'
+        : (missedPct < 0.01 ? '100% (No deductions)' : `100% - ${Math.round(missedPct)}% = ${pct}%`);
+
+      return { total, completed, pct, missedPct: Math.round(missedPct), remaining, consistent, validDoneIds, weightMap, mathText };
+    }
+
+    function defaultState() {
+      return {
+        theme: 'dark',
+        accent: '#22c55e',
+        xp: 0,
+        streak: 0,
+        lastActiveDate: '',
+        goal: {
+          name: 'New Phone',
+          target: 15000,
+          rate: 200,
+          freq: 'daily'
+        },
+        challenge: {
+          target: 2000,
+          days: 20,
+          mode: 'shuffled',
+          items: []
+        },
+        savings: [],
+        expenses: [],
+        physical: {
+          tasks: defaultPhysicalTasks(),
+          logs: {}
+        }
+      };
+    }
+
+    function normalizeState(parsed) {
+      const base = defaultState();
+      if (!parsed || typeof parsed !== 'object') return base;
+      const phys = parsed.physical && typeof parsed.physical === 'object' ? parsed.physical : {};
+      return {
+        ...base,
+        ...parsed,
+        theme: typeof parsed.theme === 'string' ? parsed.theme : base.theme,
+        accent: typeof parsed.accent === 'string' ? parsed.accent : base.accent,
+        xp: Number(parsed.xp) || 0,
+        streak: Number(parsed.streak) || 0,
+        lastActiveDate: typeof parsed.lastActiveDate === 'string' ? parsed.lastActiveDate : '',
+        goal: { ...base.goal, ...(parsed.goal && typeof parsed.goal === 'object' ? parsed.goal : {}) },
+        challenge: {
+          ...base.challenge,
+          ...(parsed.challenge && typeof parsed.challenge === 'object' ? parsed.challenge : {}),
+          items: Array.isArray(parsed.challenge && parsed.challenge.items) ? parsed.challenge.items : []
+        },
+        savings: Array.isArray(parsed.savings) ? parsed.savings : [],
+        expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+        physical: {
+          tasks: Array.isArray(phys.tasks) ? phys.tasks : defaultPhysicalTasks(),
+          logs: phys.logs && typeof phys.logs === 'object' ? phys.logs : {}
+        }
+      };
+    }
+
+    function safeLoad() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('savemate_challenge_v1');
+        if (!raw) return defaultState();
+        return normalizeState(JSON.parse(raw));
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function safeSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Storage unavailable or full.');
+      }
+    }
+
+    let state = safeLoad();
+    selectedConsistencyDate = todayISO();
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function touchStreak() {
+      const today = todayISO();
+      if (state.lastActiveDate === today) return;
+      const yISO = getIsoDaysAgo(1);
+      state.streak = state.lastActiveDate === yISO ? (state.streak || 0) + 1 : 1;
+      state.lastActiveDate = today;
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = String(hex || '').replace('#', '');
+      if (clean.length !== 6) return `rgba(34,197,94,${alpha})`;
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      if (isNaN(r) || isNaN(g) || isNaN(b)) return `rgba(34,197,94,${alpha})`;
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function rgbToHex(rgb) {
+      const m = String(rgb || '').match(/\d+/g);
+      if (!m || m.length < 3) return '';
+      return '#' + m.slice(0, 3).map(n => Number(n).toString(16).padStart(2, '0')).join('');
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme === 'dark' ? '' : state.theme);
+      document.documentElement.style.setProperty('--accent', state.accent);
+      document.documentElement.style.setProperty('--accent-soft', hexToRgba(state.accent, 0.16));
+      const picker = document.getElementById('accentPicker');
+      if (picker) picker.value = state.accent;
+
+      const themeColors = {
+        dark: '#0b0d10',
+        midnight: '#020617',
+        ocean: '#07111a',
+        purple: '#0f0a17',
+        light: '#f3f4f6'
+      };
+      const metaTheme = document.getElementById('themeColorMeta');
+      if (metaTheme) metaTheme.setAttribute('content', themeColors[state.theme] || '#0b0d10');
+
+      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-theme-btn') === state.theme);
+      });
+      document.querySelectorAll('.swatch').forEach(sw => {
+        const hex = rgbToHex(sw.style.backgroundColor).toLowerCase();
+        sw.classList.toggle('active', hex === state.accent.toLowerCase());
+      });
+    }
+
+    function setTheme(t) {
+      state.theme = t;
+      applyTheme();
+      safeSave();
+    }
+
+    function setAccent(color) {
+      state.accent = color;
+      applyTheme();
+      safeSave();
+    }
+
+    function switchPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const target = document.getElementById('page-' + name);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-page') === name);
+      });
+
+      const titles = {
+        home: 'Dashboard • Offline Ready',
+        save: 'Savings & Buy-Goal Plan',
+        spend: 'Expenses & Daily Chart',
+        goal: 'Day-by-Day Saving Challenge',
+        physical: 'Physical To-Do • 90% Rule',
+        streak: 'Consistency Streak Tracker'
+      };
+      document.getElementById('headerSub').textContent = titles[name] || 'SaveMate Challenge';
+      renderAll();
+    }
+
+    function setVal(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.value = val;
+    }
+
+    function toggleHomeAnalytics() {
+      const card = document.getElementById('homeAnalyticsCard');
+      if (!card) return;
+      card.style.display = card.style.display === 'none' ? 'block' : 'none';
+    }
+
+    /* ---- Totals & Goal ETA ---- */
+    function getTotals() {
+      const totalSaved = state.savings.reduce((a, s) => a + (Number(s.amount) || 0), 0);
+      const totalSpent = state.expenses.reduce((a, e) => a + (Number(e.amount) || 0), 0);
+      const tISO = todayISO();
+      const todaySpent = state.expenses
+        .filter(e => e.date === tISO)
+        .reduce((a, e) => a + (Number(e.amount) || 0), 0);
+      return { totalSaved, totalSpent, net: totalSaved - totalSpent, todaySpent };
+    }
+
+    function computeGoalEta(currentSaved) {
+      const target = Number(state.goal.target) || 0;
+      const rate = Number(state.goal.rate) || 0;
+      const freq = state.goal.freq === 'monthly' ? 'monthly' : 'daily';
+      if (target <= 0) {
+        return { pct: 0, eta: 'Set target price', dateText: '—', remaining: 0 };
+      }
+      const remaining = Math.max(0, target - Math.max(0, currentSaved));
+      const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, currentSaved) / target) * 100)));
+      if (remaining <= 0) {
+        return { pct: 100, eta: 'Goal Achieved! 🎉', dateText: 'Target reached', remaining: 0 };
+      }
+      if (rate <= 0) {
+        return { pct, eta: 'Enter saving rate', dateText: '—', remaining };
+      }
+      const units = Math.ceil(remaining / rate);
+      const daysNeeded = freq === 'daily' ? units : units * 30;
+      const targetDate = new Date();
+      targetDate.setDate(targetDate.getDate() + daysNeeded);
+      const unitLabel = freq === 'daily' ? 'day' : 'month';
+      return {
+        pct,
+        eta: `${units} ${unitLabel}${units > 1 ? 's' : ''} left (${formatINR(remaining)})`,
+        dateText: `Est. ${targetDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}`,
+        remaining
+      };
+    }
+
+    /* ---- Savings Actions ---- */
+    function addSaving() {
+      const amt = Number(document.getElementById('saveAmt').value);
+      const date = document.getElementById('saveDate').value || todayISO();
+      const note = document.getElementById('saveNote').value.trim() || 'Daily Saving';
+      if (!amt || amt <= 0) return showToast('Enter a valid amount.');
+
+      state.savings.unshift({ id: Date.now(), amount: amt, date, note });
+      state.xp += 10;
+      touchStreak();
+      document.getElementById('saveAmt').value = '';
+      document.getElementById('saveNote').value = '';
+      safeSave();
+      renderAll();
+      showToast(`Saved ${formatINR(amt)} (+10 XP)`);
+    }
+
+    function deleteSaving(id) {
+      state.savings = state.savings.filter(s => s.id !== id);
+      safeSave();
+      renderAll();
+      showToast('Saving deleted.');
+    }
+
+    function saveGoalPlan() {
+      const name = document.getElementById('goalName').value.trim() || 'Buy Goal';
+      const target = Number(document.getElementById('goalTarget').value);
+      const rate = Number(document.getElementById('goalRate').value);
+      const freq = document.getElementById('goalFreq').value;
+      if (!target || target <= 0 || !rate || rate <= 0) {
+        return showToast('Enter valid target & saving rate.');
+      }
+      state.goal = { name, target, rate, freq };
+      safeSave();
+      renderAll();
+      showToast('Buy-Goal plan updated!');
+    }
+
+    /* ---- Expense Actions ---- */
+    function addExpense() {
+      const amt = Number(document.getElementById('expAmt').value);
+      const date = document.getElementById('expDate').value || todayISO();
+      const category = document.getElementById('expCat').value;
+      const note = document.getElementById('expNote').value.trim() || category;
+      if (!amt || amt <= 0) return showToast('Enter a valid expense amount.');
+
+      state.expenses.unshift({ id: Date.now(), amount: amt, date, category, note });
+      document.getElementById('expAmt').value = '';
+      document.getElementById('expNote').value = '';
+      safeSave();
+      renderAll();
+      showToast(`Recorded ${formatINR(amt)} expense`);
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      safeSave();
+      renderAll();
+      showToast('Expense deleted.');
+    }
+
+    function setExpenseFilter(cat) {
+      expenseFilter = cat;
+      renderSpend(getTotals());
+    }
+
+    /* ---- Saving Challenge Actions ---- */
+    function setChallengeMode(mode) {
+      state.challenge.mode = mode;
+      document.getElementById('modeShuffled').classList.toggle('active', mode === 'shuffled');
+      document.getElementById('modeProgressive').classList.toggle('active', mode === 'progressive');
+      safeSave();
+    }
+
+    function buildAmounts(total, days, mode) {
+      const base = Math.max(days, Math.floor(total));
+      const arr = [];
+      if (mode === 'progressive') {
+        const sumSeq = (days * (days + 1)) / 2;
+        let running = 0;
+        for (let i = 1; i <= days; i++) {
+          const val = i === days ? base - running : Math.max(1, Math.round((base * i) / sumSeq));
+          arr.push(val);
+          running += val;
+        }
+        if (arr[days - 1] <= 0) {
+          return Array(days).fill(Math.floor(base / days)).map((v, i) => i === days - 1 ? v + (base % days) : v);
+        }
+        return arr;
+      }
+      const weights = [];
+      let wSum = 0;
+      for (let i = 0; i < days; i++) {
+        const w = 0.4 + Math.random() * 1.8;
+        weights.push(w);
+        wSum += w;
+      }
+      let running = 0;
+      for (let i = 0; i < days; i++) {
+        if (i === days - 1) {
+          arr.push(Math.max(1, base - running));
+        } else {
+          const val = Math.max(1, Math.round((weights[i] / wSum) * base));
+          arr.push(val);
+          running += val;
+        }
+      }
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function generateChallenge() {
+      const target = Number(document.getElementById('chTarget').value);
+      const days = Number(document.getElementById('chDays').value);
+      if (!target || target <= 0 || !days || days < 2 || days > 100) {
+        return showToast('Enter target ₹ and days (2–100).');
+      }
+      const amounts = buildAmounts(target, days, state.challenge.mode);
+      state.challenge.target = target;
+      state.challenge.days = days;
+      state.challenge.items = amounts.map((amt, idx) => ({
+        day: idx + 1,
+        amount: amt,
+        done: false,
+        savingId: null
+      }));
+      safeSave();
+      renderAll();
+      showToast(`${days}-day challenge created!`);
+    }
+
+    function reshuffleRemaining() {
+      const pending = state.challenge.items.filter(i => !i.done);
+      if (pending.length < 2) return showToast('Need at least 2 pending days.');
+      const pendingSum = pending.reduce((acc, i) => acc + Number(i.amount || 0), 0);
+      const newAmts = buildAmounts(pendingSum, pending.length, 'shuffled');
+      pending.forEach((item, idx) => {
+        item.amount = newAmts[idx];
+      });
+      safeSave();
+      renderAll();
+      showToast('Remaining days reshuffled!');
+    }
+
+    function toggleChallengeDay(dayNum) {
+      const item = state.challenge.items.find(i => i.day === dayNum);
+      if (!item) return;
+      if (!item.done) {
+        const sid = Date.now();
+        item.done = true;
+        item.savingId = sid;
+        state.savings.unshift({
+          id: sid,
+          amount: item.amount,
+          date: todayISO(),
+          note: `Challenge Day ${item.day}`
+        });
+        state.xp += 15;
+        touchStreak();
+        showToast(`Day ${item.day} completed! +15 XP`);
+      } else {
+        item.done = false;
+        if (item.savingId) {
+          state.savings = state.savings.filter(s => s.id !== item.savingId);
+          item.savingId = null;
+        }
+        state.xp = Math.max(0, state.xp - 15);
+        showToast(`Day ${item.day} unmarked.`);
+      }
+      safeSave();
+      renderAll();
+    }
+
+    /* ---- Physical To-Do & 90% Consistency ---- */
+    function computePhysicalStreaks() {
+      const logDates = Object.keys(state.physical.logs || {});
+      const today = todayISO();
+      const consistentSet = new Set();
+
+      logDates.forEach(d => {
+        if (getPhysicalDayStats(d).consistent) consistentSet.add(d);
+      });
+
+      let current = 0;
+      let cursor = consistentSet.has(today) ? 0 : 1;
+      while (cursor < 3650) {
+        if (consistentSet.has(getIsoDaysAgo(cursor))) {
+          current++;
+          cursor++;
+        } else {
+          break;
+        }
+      }
+
+      const sortedAll = Array.from(consistentSet).sort();
+      let longest = 0;
+      let run = 0;
+      let prevDate = null;
+      sortedAll.forEach(iso => {
+        const parts = iso.split('-');
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (prevDate) {
+          const diffDays = Math.round((dt - prevDate) / 86400000);
+          run = diffDays === 1 ? run + 1 : 1;
+        } else {
+          run = 1;
+        }
+        if (run > longest) longest = run;
+        prevDate = dt;
+      });
+
+      let consistentIn30 = 0;
+      for (let i = 0; i < 30; i++) {
+        if (consistentSet.has(getIsoDaysAgo(i))) consistentIn30++;
+      }
+      return {
+        current,
+        longest,
+        totalConsistent: consistentSet.size,
+        rate30: Math.round((consistentIn30 / 30) * 100)
+      };
+    }
+
+    function savePhysicalTask() {
+      const name = document.getElementById('physTaskName').value.trim();
+      const target = document.getElementById('physTaskTarget').value.trim();
+      const weightType = normalizeWeightType(document.getElementById('physTaskWeight').value);
+      if (!name) return showToast('Enter a task name.');
+
+      if (editingPhysicalTaskId) {
+        const task = state.physical.tasks.find(t => t.id === editingPhysicalTaskId);
+        if (task) {
+          task.name = name;
+          task.target = target;
+          task.weightType = weightType;
+        }
+        cancelPhysicalEdit();
+        showToast('Task updated!');
+      } else {
+        state.physical.tasks.push({ id: 'pt-' + Date.now(), name, target, weightType });
+        document.getElementById('physTaskName').value = '';
+        document.getElementById('physTaskTarget').value = '';
+        document.getElementById('physTaskWeight').value = 'core';
+        showToast('Physical task added!');
+      }
+      safeSave();
+      renderAll();
+    }
+
+    function editPhysicalTask(id) {
+      const task = state.physical.tasks.find(t => t.id === id);
+      if (!task) return;
+      editingPhysicalTaskId = id;
+      document.getElementById('physTaskName').value = task.name;
+      document.getElementById('physTaskTarget').value = task.target || '';
+      document.getElementById('physTaskWeight').value = normalizeWeightType(task.weightType);
+      document.getElementById('physFormTitle').textContent = '✏️ Edit Physical Task';
+      document.getElementById('physSaveBtn').textContent = 'Save Changes';
+      document.getElementById('physCancelEditBtn').style.display = 'inline-flex';
+      document.getElementById('physTaskName').focus();
+    }
+
+    function cancelPhysicalEdit() {
+      editingPhysicalTaskId = null;
+      document.getElementById('physTaskName').value = '';
+      document.getElementById('physTaskTarget').value = '';
+      document.getElementById('physTaskWeight').value = 'core';
+      document.getElementById('physFormTitle').textContent = '➕ Add Physical Task';
+      document.getElementById('physSaveBtn').textContent = 'Add Task';
+      document.getElementById('physCancelEditBtn').style.display = 'none';
+    }
+
+    function deletePhysicalTask(id) {
+      state.physical.tasks = state.physical.tasks.filter(t => t.id !== id);
+      Object.keys(state.physical.logs).forEach(d => {
+        if (Array.isArray(state.physical.logs[d])) {
+          state.physical.logs[d] = state.physical.logs[d].filter(tid => tid !== id);
+        }
+      });
+      if (editingPhysicalTaskId === id) cancelPhysicalEdit();
+      safeSave();
+      renderAll();
+      showToast('Task deleted.');
+    }
+
+    function togglePhysicalTask(taskId) {
+      const dateInput = document.getElementById('physDate');
+      const iso = (dateInput && dateInput.value) || todayISO();
+      const prev = getPhysicalDayStats(iso);
+      const current = Array.isArray(state.physical.logs[iso]) ? state.physical.logs[iso].slice() : [];
+      const idx = current.indexOf(taskId);
+      if (idx >= 0) current.splice(idx, 1);
+      else current.push(taskId);
+      state.physical.logs[iso] = current;
+      const next = getPhysicalDayStats(iso);
+      if (!prev.consistent && next.consistent) {
+        showToast('🔥 90% Consistent achieved!');
+      }
+      safeSave();
+      renderAll();
+    }
+
+    function markAllPhysical(done) {
+      const dateInput = document.getElementById('physDate');
+      const iso = (dateInput && dateInput.value) || todayISO();
+      state.physical.logs[iso] = done ? state.physical.tasks.map(t => t.id) : [];
+      safeSave();
+      renderAll();
+      showToast(done ? 'All tasks marked done!' : 'Cleared day.');
+    }
+
+    function selectConsistencyDay(iso) {
+      selectedConsistencyDate = iso;
+      renderStreak();
+    }
+
+    function jumpToPhysicalSelectedDate() {
+      const dateInput = document.getElementById('physDate');
+      if (dateInput) dateInput.value = selectedConsistencyDate;
+      switchPage('physical');
+    }
+
+    /* ---- Render Functions ---- */
+    function renderHome(totals) {
+      const lvl = Math.floor(state.xp / 50) + 1;
+      document.getElementById('xpBadge').textContent = `LVL ${lvl} • ${state.xp} XP`;
+      document.getElementById('streakBadge').textContent = `🔥 ${state.streak || 0} Day Streak`;
+      document.getElementById('homeNet').textContent = formatINR(totals.net);
+      document.getElementById('homeSaved').textContent = formatINR(totals.totalSaved);
+      document.getElementById('homeSpent').textContent = formatINR(totals.totalSpent);
+      document.getElementById('homeTodaySpent').textContent = formatINR(totals.todaySpent);
+
+      const totalFlow = totals.totalSaved + totals.totalSpent;
+      const savePct = totalFlow > 0 ? Math.round((totals.totalSaved / totalFlow) * 100) : 50;
+      const expPct = totalFlow > 0 ? 100 - savePct : 50;
+      document.getElementById('anSaveSeg').style.width = savePct + '%';
+      document.getElementById('anExpSeg').style.width = expPct + '%';
+      document.getElementById('anSavePct').textContent = `Saved: ${totalFlow > 0 ? savePct : 0}%`;
+      document.getElementById('anExpPct').textContent = `Spent: ${totalFlow > 0 ? expPct : 0}%`;
+
+      const catTotals = {};
+      state.expenses.forEach(e => {
+        const c = e.category || 'Other';
+        catTotals[c] = (catTotals[c] || 0) + (Number(e.amount) || 0);
+      });
+      const catEl = document.getElementById('homeCatBreakdown');
+      const catKeys = Object.keys(catTotals);
+      if (catKeys.length === 0) {
+        catEl.innerHTML = `<div class="c-muted" style="font-size:0.78rem;text-align:center;">No expenses recorded yet.</div>`;
+      } else {
+        catEl.innerHTML = catKeys
+          .sort((a, b) => catTotals[b] - catTotals[a])
+          .map(c => `
+            <div style="display:flex;justify-content:space-between;font-size:0.8rem;padding:4px 0;border-bottom:1px solid var(--border);">
+              <span>${escapeHTML(c)}</span>
+              <strong class="c-danger">${formatINR(catTotals[c])}</strong>
+            </div>
+          `).join('');
+      }
+
+      const gInfo = computeGoalEta(totals.totalSaved);
+      document.getElementById('homeGoalTitle').textContent = `🎯 ${state.goal.name}`;
+      document.getElementById('homeGoalBar').style.width = gInfo.pct + '%';
+      document.getElementById('homeGoalPct').textContent = `${gInfo.pct}% funded`;
+      document.getElementById('homeGoalEta').textContent = gInfo.eta;
+
+      const todayPhys = getPhysicalDayStats(todayISO());
+      const streaks = computePhysicalStreaks();
+      const homePhysPct = document.getElementById('homePhysPct');
+      homePhysPct.textContent = todayPhys.consistent ? `${todayPhys.pct}% ✓` : `${todayPhys.pct}%`;
+      homePhysPct.className = todayPhys.consistent ? 'c-accent' : (todayPhys.pct > 0 ? 'c-gold' : '');
+      document.getElementById('homePhysStreak').textContent = `${streaks.current} Day${streaks.current === 1 ? '' : 's'}`;
+
+      const chBody = document.getElementById('homeChallengeBody');
+      const nextDay = state.challenge.items.find(i => !i.done);
+      if (state.challenge.items.length === 0) {
+        chBody.innerHTML = `<div class="empty-state">No active challenge yet.<br/><button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="switchPage('goal')">Start Challenge</button></div>`;
+      } else if (!nextDay) {
+        chBody.innerHTML = `<div class="empty-state"><strong class="c-accent">All ${state.challenge.items.length} days completed! 🏆</strong></div>`;
+      } else {
+        chBody.innerHTML = `
+          <div class="list-item">
+            <div>
+              <strong>Day ${nextDay.day} of ${state.challenge.items.length}</strong>
+              <small>Target today: <span class="c-accent" style="font-weight:700;">${formatINR(nextDay.amount)}</span></small>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="toggleChallengeDay(${nextDay.day})">Complete</button>
+          </div>
+        `;
+      }
+    }
+
+    function renderSave(totals) {
+      document.getElementById('saveTotalBadge').textContent = `Total: ${formatINR(totals.totalSaved)}`;
+      document.getElementById('goalName').value = state.goal.name || '';
+      document.getElementById('goalTarget').value = state.goal.target || '';
+      document.getElementById('goalRate').value = state.goal.rate || '';
+      document.getElementById('goalFreq').value = state.goal.freq || 'daily';
+
+      const gInfo = computeGoalEta(totals.totalSaved);
+      document.getElementById('goalCalcLabel').textContent = `Buy-Goal: ${state.goal.name} (${formatINR(state.goal.target)})`;
+      document.getElementById('goalCalcEta').textContent = gInfo.eta;
+      document.getElementById('goalCalcBar').style.width = gInfo.pct + '%';
+      document.getElementById('goalCalcSaved').textContent = `Saved: ${formatINR(totals.totalSaved)} (${gInfo.pct}%)`;
+      document.getElementById('goalCalcDate').textContent = gInfo.dateText;
+
+      document.getElementById('savingsCountLabel').textContent = `${state.savings.length} entr${state.savings.length === 1 ? 'y' : 'ies'}`;
+      const list = document.getElementById('savingsList');
+      if (state.savings.length === 0) {
+        list.innerHTML = `<div class="empty-state">No savings recorded yet. Add your first saving above!</div>`;
+        return;
+      }
+      list.innerHTML = state.savings.map(s => `
+        <div class="list-item">
+          <div>
+            <strong>${escapeHTML(s.note)}</strong>
+            <small>${escapeHTML(formatDateShort(s.date))}</small>
+          </div>
+          <div class="list-right">
+            <strong class="c-accent">+${formatINR(s.amount)}</strong>
+            <button class="del-btn" onclick="deleteSaving(${s.id})" aria-label="Delete">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderSpend(totals) {
+      document.getElementById('expTodayBadge').textContent = `Today: ${formatINR(totals.todaySpent)}`;
+      document.getElementById('expTotalLabel').textContent = `Total: ${formatINR(totals.totalSpent)}`;
+
+      // Filter chips
+      const cats = ['All', 'Food', 'Fuel/Travel', 'Shopping', 'Study', 'Other'];
+      document.getElementById('expFilterChips').innerHTML = cats.map(c => `
+        <span class="chip ${expenseFilter === c ? 'active' : ''}" onclick="setExpenseFilter('${c}')">${escapeHTML(c)}</span>
+      `).join('');
+
+      // Daily Expense SVG Bar Chart (last 10 days with activity or last 7 days)
+      const byDateAll = {};
+      state.expenses.forEach(e => {
+        byDateAll[e.date] = (byDateAll[e.date] || 0) + (Number(e.amount) || 0);
+      });
+      const chartDates = Object.keys(byDateAll).sort().slice(-10);
+      const chartWrap = document.getElementById('expenseChartWrap');
+      if (chartDates.length === 0) {
+        chartWrap.innerHTML = `<div class="empty-state">Record expenses to see your daily SVG bar chart.</div>`;
+      } else {
+        const maxVal = Math.max(...chartDates.map(d => byDateAll[d]), 1);
+        const colW = 42;
+        const svgW = Math.max(chartDates.length * colW + 24, 300);
+        const svgH = 140;
+        const bottom = 108;
+        const maxBarH = 78;
+        const bars = chartDates.map((d, i) => {
+          const val = byDateAll[d];
+          const h = Math.max(4, Math.round((val / maxVal) * maxBarH));
+          const x = 16 + i * colW;
+          const y = bottom - h;
+          return `
+            <rect x="${x}" y="${y}" width="24" height="${h}" rx="5" fill="var(--danger)" opacity="0.9" />
+            <text x="${x + 12}" y="${y - 4}" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--text)">₹${Math.round(val)}</text>
+            <text x="${x + 12}" y="${bottom + 14}" text-anchor="middle" font-size="8.5" fill="var(--text-muted)">${escapeHTML(formatDateShort(d))}</text>
+          `;
+        }).join('');
+        chartWrap.innerHTML = `<svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">${bars}</svg>`;
+      }
+
+      // Grouped list
+      const filtered = expenseFilter === 'All'
+        ? state.expenses
+        : state.expenses.filter(e => e.category === expenseFilter);
+      const container = document.getElementById('expensesGroupedList');
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="empty-state">No expenses found for "${escapeHTML(expenseFilter)}".</div>`;
+        return;
+      }
+      const groups = {};
+      filtered.forEach(e => {
+        if (!groups[e.date]) groups[e.date] = [];
+        groups[e.date].push(e);
+      });
+      const sortedDates = Object.keys(groups).sort((a, b) => b.localeCompare(a));
+      container.innerHTML = sortedDates.map(date => {
+        const items = groups[date];
+        const sum = items.reduce((a, e) => a + (Number(e.amount) || 0), 0);
+        return `
+          <div class="day-group">
+            <div class="day-group-header">
+              <span>${escapeHTML(formatDateShort(date))} ${date === todayISO() ? '(Today)' : ''}</span>
+              <span class="c-danger">${formatINR(sum)}</span>
+            </div>
+            <div class="list">
+              ${items.map(e => `
+                <div class="list-item">
+                  <div>
+                    <strong>${escapeHTML(e.note)}</strong>
+                    <small>${escapeHTML(e.category)}</small>
+                  </div>
+                  <div class="list-right">
+                    <strong class="c-danger">-${formatINR(e.amount)}</strong>
+                    <button class="del-btn" onclick="deleteExpense(${e.id})" aria-label="Delete">✕</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderGoal() {
+      const items = state.challenge.items;
+      const doneCount = items.filter(i => i.done).length;
+      const doneAmt = items.filter(i => i.done).reduce((a, i) => a + (Number(i.amount) || 0), 0);
+      const totalAmt = items.reduce((a, i) => a + (Number(i.amount) || 0), 0);
+      const pct = items.length > 0 ? Math.round((doneCount / items.length) * 100) : 0;
+
+      document.getElementById('chTarget').value = state.challenge.target || 2000;
+      document.getElementById('chDays').value = state.challenge.days || 20;
+      document.getElementById('modeShuffled').classList.toggle('active', state.challenge.mode === 'shuffled');
+      document.getElementById('modeProgressive').classList.toggle('active', state.challenge.mode === 'progressive');
+      document.getElementById('challengeProgressBadge').textContent = `${doneCount}/${items.length} Done`;
+      document.getElementById('challengeProgressBar').style.width = pct + '%';
+      document.getElementById('challengeCompletedAmt').textContent = `Saved: ${formatINR(doneAmt)}`;
+      document.getElementById('challengeSumLabel').textContent = `Total: ${formatINR(totalAmt)}`;
+
+      const grid = document.getElementById('challengeGrid');
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Choose a target & number of days, then tap Create Plan!</div>`;
+        return;
+      }
+      grid.innerHTML = items.map(i => `
+        <div class="day-card ${i.done ? 'done' : ''}" onclick="toggleChallengeDay(${i.day})">
+          <div class="d-num">Day ${i.day}</div>
+          <div class="d-amt">${formatINR(i.amount)}</div>
+          <div class="d-status">${i.done ? '✓ Done' : 'Tap'}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderPhysical() {
+      const dateInput = document.getElementById('physDate');
+      if (dateInput && !dateInput.value) dateInput.value = todayISO();
+      const iso = (dateInput && dateInput.value) || todayISO();
+      const stats = getPhysicalDayStats(iso);
+
+      const bar = document.getElementById('physProgressBar');
+      bar.style.width = stats.pct + '%';
+      bar.style.background = stats.consistent ? 'var(--accent)' : (stats.pct > 0 ? 'var(--gold)' : 'var(--accent)');
+      document.getElementById('physProgressText').textContent = `${stats.completed} / ${stats.total} completed (${stats.pct}%)`;
+
+      const badge = document.getElementById('physThresholdBadge');
+      const needText = document.getElementById('physNeedText');
+      if (stats.total === 0) {
+        badge.textContent = 'Add tasks';
+        badge.className = 'badge';
+        needText.textContent = 'Target: 90%';
+      } else if (stats.consistent) {
+        badge.textContent = '✓ Consistent (≥90%)';
+        badge.className = 'badge';
+        needText.textContent = stats.mathText;
+      } else {
+        badge.textContent = `Need ${stats.remaining} more for 90%`;
+        badge.className = 'badge badge-gold';
+        needText.textContent = stats.mathText;
+      }
+
+      document.getElementById('physTaskCount').textContent = `${stats.total} task${stats.total === 1 ? '' : 's'}`;
+      const list = document.getElementById('physTaskList');
+      if (stats.total === 0) {
+        list.innerHTML = `<div class="empty-state">No physical tasks yet. Add your daily goals above!</div>`;
+        return;
+      }
+
+      list.innerHTML = state.physical.tasks.map(t => {
+        const checked = stats.validDoneIds.includes(t.id);
+        const w = Math.round(stats.weightMap[t.id] || 0);
+        const wt = normalizeWeightType(t.weightType);
+        const wBadge = wt === 'minor10'
+          ? `<span class="badge badge-gold" style="font-size:0.62rem;padding:2px 6px;">${w}% (-10%)</span>`
+          : (wt === 'minor5'
+            ? `<span class="badge badge-cyan" style="font-size:0.62rem;padding:2px 6px;">${w}% (-5%)</span>`
+            : `<span class="badge" style="font-size:0.62rem;padding:2px 6px;">Core ${w}%</span>`);
+        return `
+          <div class="phys-task-item ${checked ? 'checked' : ''}">
+            <div class="phys-check" onclick="togglePhysicalTask('${escapeHTML(t.id)}')">${checked ? '✓' : ''}</div>
+            <div class="phys-task-body" onclick="togglePhysicalTask('${escapeHTML(t.id)}')">
+              <strong>${escapeHTML(t.name)} ${wBadge}</strong>
+              ${t.target ? `<small>${escapeHTML(t.target)}</small>` : ''}
+            </div>
+            <div class="list-right" style="gap:2px;">
+              <button class="del-btn" onclick="editPhysicalTask('${escapeHTML(t.id)}')" aria-label="Edit">✎</button>
+              <button class="del-btn" onclick="deletePhysicalTask('${escapeHTML(t.id)}')" aria-label="Delete">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderStreak() {
+      const streaks = computePhysicalStreaks();
+      document.getElementById('conCurrentStreak').textContent = `${streaks.current} Day${streaks.current === 1 ? '' : 's'}`;
+      document.getElementById('conLongestStreak').textContent = `${streaks.longest} Day${streaks.longest === 1 ? '' : 's'}`;
+      document.getElementById('conTotalDays').textContent = `${streaks.totalConsistent}`;
+      document.getElementById('conOverallRate').textContent = `${streaks.rate30}%`;
+
+      // 14-day SVG trend bar chart with dashed 90% target line
+      const days14 = [];
+      for (let i = 13; i >= 0; i--) {
+        const iso = getIsoDaysAgo(i);
+        days14.push({ iso, stats: getPhysicalDayStats(iso) });
+      }
+      const colW = 28;
+      const svgW = Math.max(days14.length * colW + 24, 310);
+      const svgH = 144;
+      const chartTop = 18;
+      const chartBottom = 114;
+      const chartH = chartBottom - chartTop;
+      const y90 = chartBottom - Math.round(chartH * 0.9);
+      const bars = days14.map((d, idx) => {
+        const pct = d.stats.pct;
+        const barH = Math.max(pct > 0 ? 4 : 2, Math.round((pct / 100) * chartH));
+        const x = 14 + idx * colW;
+        const y = chartBottom - barH;
+        const fill = d.stats.consistent ? 'var(--accent)' : (pct > 0 ? 'var(--gold)' : 'var(--border)');
+        return `
+          <rect x="${x}" y="${y}" width="17" height="${barH}" rx="4" fill="${fill}" opacity="0.92" style="cursor:pointer;" onclick="selectConsistencyDay('${d.iso}')" />
+          <text x="${x + 8.5}" y="${chartBottom + 14}" text-anchor="middle" font-size="8.5" fill="var(--text-muted)">${d.iso.slice(8, 10)}</text>
+        `;
+      }).join('');
+      document.getElementById('conTrendChart').innerHTML = `
+        <svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}">
+          <line x1="10" y1="${y90}" x2="${svgW - 8}" y2="${y90}" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4,4" />
+          <text x="${svgW - 10}" y="${y90 - 4}" text-anchor="end" font-size="8.5" font-weight="700" fill="var(--accent)">90% Target</text>
+          ${bars}
+        </svg>
+      `;
+
+      // 30-day heatmap grid
+      const cells = [];
+      for (let i = 29; i >= 0; i--) {
+        const iso = getIsoDaysAgo(i);
+        const st = getPhysicalDayStats(iso);
+        const cls = st.consistent ? 'consistent' : (st.pct > 0 ? 'partial' : '');
+        const sel = iso === selectedConsistencyDate ? 'selected' : '';
+        cells.push(`
+          <div class="hm-cell ${cls} ${sel}" onclick="selectConsistencyDay('${iso}')" title="${iso}: ${st.pct}%">
+            <span class="hm-day">${iso.slice(8, 10)}</span>
+            <span class="hm-pct">${st.pct}%</span>
+          </div>
+        `);
+      }
+      document.getElementById('conHeatmap').innerHTML = cells.join('');
+
+      // Selected day breakdown
+      const selStats = getPhysicalDayStats(selectedConsistencyDate);
+      document.getElementById('conDayTitle').textContent = `${formatDateShort(selectedConsistencyDate)} ${selectedConsistencyDate === todayISO() ? '(Today)' : ''}`;
+      const bd = document.getElementById('conDayBreakdown');
+      const statusBadge = selStats.consistent
+        ? `<span class="badge">Consistent (${selStats.pct}%)</span>`
+        : `<span class="badge badge-gold">${selStats.pct}% • Below 90%</span>`;
+
+      if (state.physical.tasks.length === 0) {
+        bd.innerHTML = `<div class="empty-state">No physical tasks configured yet.</div>`;
+      } else {
+        bd.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+            <span class="c-muted" style="font-size:0.8rem;">Score: <strong style="color:var(--text);">${escapeHTML(selStats.mathText)}</strong></span>
+            ${statusBadge}
+          </div>
+          <div class="list">
+            ${state.physical.tasks.map(t => {
+              const done = selStats.validDoneIds.includes(t.id);
+              const w = Math.round(selStats.weightMap[t.id] || 0);
+              const wt = normalizeWeightType(t.weightType);
+              const tag = wt === 'minor10' ? '10% Goal' : (wt === 'minor5' ? '5% Goal' : 'Core');
+              return `
+                <div class="list-item" style="padding:8px 10px;">
+                  <div>
+                    <strong style="font-size:0.82rem;">${escapeHTML(t.name)}</strong>
+                    <small>${tag} • ${w}% weight</small>
+                  </div>
+                  <span class="${done ? 'c-accent' : 'c-danger'}" style="font-size:0.74rem;font-weight:700;">
+                    ${done ? '✓ Done' : `-${w}% Missed`}
+                  </span>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+    }
+
+    function renderAll() {
+      const totals = getTotals();
+      renderHome(totals);
+      renderSave(totals);
+      renderSpend(totals);
+      renderGoal();
+      renderPhysical();
+      renderStreak();
+    }
+
+    /* ---- Settings & Backup ---- */
+    function openSettings() {
+      document.getElementById('settingsOverlay').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsOverlay').classList.remove('open');
+    }
+
+    function promptReset() {
+      document.getElementById('resetOverlay').classList.add('open');
+    }
+
+    function closeResetModal() {
+      document.getElementById('resetOverlay').classList.remove('open');
+    }
+
+    function confirmReset() {
+      state = defaultState();
+      selectedConsistencyDate = todayISO();
+      safeSave();
+      applyTheme();
+      renderAll();
+      closeResetModal();
+      closeSettings();
+      showToast('All data reset.');
+    }
+
+    function exportJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `savemate-challenge-backup-${todayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Backup exported!');
+      } catch (e) {
+        showToast('Export failed.');
+      }
+    }
+
+    function importJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = normalizeState(parsed);
+          safeSave();
+          applyTheme();
+          renderAll();
+          showToast('Backup restored!');
+        } catch (err) {
+          showToast('Invalid JSON backup file.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* ---- PWA Install & Service Worker ---- */
+    let deferredInstallPrompt = null;
+    const INSTALL_DISMISS_KEY = 'savemate_install_dismissed';
+
+    function isStandaloneApp() {
+      return (
+        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isIOSDevice() {
+      return /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+    }
+
+    function isBannerDismissed() {
+      try {
+        return localStorage.getItem(INSTALL_DISMISS_KEY) === '1';
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function dismissInstallBanner() {
+      try {
+        localStorage.setItem(INSTALL_DISMISS_KEY, '1');
+      } catch (e) {}
+      const banner = document.getElementById('installBanner');
+      if (banner) banner.classList.remove('show');
+    }
+
+    function updateInstallUI() {
+      const banner = document.getElementById('installBanner');
+      const bannerSub = document.getElementById('installBannerSub');
+      const bannerBtn = document.getElementById('bannerInstallBtn');
+      const statusText = document.getElementById('installStatusText');
+      const settingsBtn = document.getElementById('settingsInstallBtn');
+      const manualSteps = document.getElementById('installManualSteps');
+
+      if (isStandaloneApp()) {
+        if (banner) banner.classList.remove('show');
+        if (statusText) statusText.textContent = 'SaveMate is already installed on your Home Screen and ready offline.';
+        if (settingsBtn) settingsBtn.style.display = 'none';
+        if (manualSteps) manualSteps.style.display = 'none';
+        return;
+      }
+
+      if (deferredInstallPrompt) {
+        if (statusText) statusText.textContent = 'Ready to install! Tap below to add SaveMate to your Home Screen.';
+        if (settingsBtn) {
+          settingsBtn.style.display = 'inline-flex';
+          settingsBtn.textContent = '📲 Add to Home Screen';
+        }
+        if (bannerBtn) bannerBtn.textContent = 'Install';
+        if (bannerSub) bannerSub.textContent = 'Install for instant offline access';
+        if (banner && !isBannerDismissed()) banner.classList.add('show');
+      } else if (isIOSDevice()) {
+        if (statusText) statusText.textContent = 'On iPhone/iPad, use Safari Share menu to add SaveMate to your Home Screen.';
+        if (settingsBtn) {
+          settingsBtn.style.display = 'inline-flex';
+          settingsBtn.textContent = 'How to Add on iPhone';
+        }
+        if (bannerBtn) bannerBtn.textContent = 'Steps';
+        if (bannerSub) bannerSub.textContent = 'Tap Share → Add to Home Screen';
+        if (banner && !isBannerDismissed()) banner.classList.add('show');
+      } else {
+        if (statusText) statusText.textContent = 'Add SaveMate to your Home Screen for full-screen offline use.';
+        if (settingsBtn) {
+          settingsBtn.style.display = 'inline-flex';
+          settingsBtn.textContent = '📲 Add to Home Screen';
+        }
+        if (banner) banner.classList.remove('show');
+      }
+    }
+
+    async function triggerInstallApp() {
+      if (isStandaloneApp()) {
+        showToast('Already installed on Home Screen.');
+        return;
+      }
+      if (deferredInstallPrompt) {
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            showToast('Installing SaveMate...');
+            const banner = document.getElementById('installBanner');
+            if (banner) banner.classList.remove('show');
+          }
+        } catch (e) {
+          showToast('Use browser menu (⋮) → Add to Home screen.');
+        } finally {
+          deferredInstallPrompt = null;
+          updateInstallUI();
+        }
+        return;
+      }
+      if (isIOSDevice()) {
+        openSettings();
+        showToast('Tap Share (□↑) → Add to Home Screen');
+        return;
+      }
+      openSettings();
+      showToast('Tap browser menu (⋮) → Install app / Add to Home screen');
+    }
+
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallUI();
+    });
+
+    window.addEventListener('appinstalled', function() {
+      deferredInstallPrompt = null;
+      updateInstallUI();
+      showToast('SaveMate added to Home Screen!');
+    });
+
+    function registerServiceWorker() {
+      const canUseSW =
+        'serviceWorker' in navigator &&
+        (window.location.protocol === 'https:' ||
+          window.location.hostname === 'localhost' ||
+          window.location.hostname === '127.0.0.1');
+      if (!canUseSW) return;
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function() {
+        // Ignore registration error in restricted preview contexts
+      });
+    }
+
+    /* ---- Bootstrap ---- */
+    document.addEventListener('DOMContentLoaded', function() {
+      document.getElementById('saveDate').value = todayISO();
+      document.getElementById('expDate').value = todayISO();
+      document.getElementById('physDate').value = todayISO();
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('settingsOverlay').addEventListener('click', function(e) {
+        if (e.target === this) closeSettings();
+      });
+      document.getElementById('resetOverlay').addEventListener('click', function(e) {
+        if (e.target === this) closeResetModal();
+      });
+      applyTheme();
+      renderAll();
+      updateInstallUI();
+      registerServiceWorker();
+    });
+  </script>
+</body>
+</html>
