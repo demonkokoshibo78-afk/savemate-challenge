@@ -520,6 +520,8 @@
       text-align: center;
       cursor: pointer;
       transition: transform 0.12s ease, border-color 0.2s ease, background 0.2s ease;
+      content-visibility: auto;
+      contain-intrinsic-size: 86px;
     }
 
     .day-card:active {
@@ -531,6 +533,13 @@
       color: var(--text-muted);
       font-weight: 700;
       text-transform: uppercase;
+    }
+
+    .day-card .d-date {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      font-weight: 600;
     }
 
     .day-card .d-amt {
@@ -551,8 +560,31 @@
     }
 
     .day-card.done .d-amt,
-    .day-card.done .d-status {
+    .day-card.done .d-status,
+    .day-card.done .d-date {
       color: var(--accent);
+    }
+
+    .day-card.missed {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+    }
+
+    .day-card.missed .d-num,
+    .day-card.missed .d-date,
+    .day-card.missed .d-amt,
+    .day-card.missed .d-status {
+      color: var(--danger);
+    }
+
+    .day-card.today {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+    }
+
+    .day-card.today .d-amt,
+    .day-card.today .d-status {
+      color: var(--gold);
     }
 
     /* Charts & Tables */
@@ -1239,9 +1271,20 @@
             <input type="number" id="chTarget" placeholder="e.g. 2000" inputmode="numeric" />
           </div>
           <div class="field">
-            <label>Total Days</label>
-            <input type="number" id="chDays" placeholder="e.g. 20" min="2" max="100" inputmode="numeric" />
+            <label>Total Days (1–700)</label>
+            <input type="number" id="chDays" placeholder="e.g. 365" min="1" max="700" inputmode="numeric" />
           </div>
+        </div>
+        <div class="chips" style="margin-top:-2px;">
+          <span class="chip" onclick="setVal('chDays',30)">30d</span>
+          <span class="chip" onclick="setVal('chDays',100)">100d</span>
+          <span class="chip" onclick="setVal('chDays',180)">180d</span>
+          <span class="chip" onclick="setVal('chDays',365)">365d (1y)</span>
+          <span class="chip" onclick="setVal('chDays',700)">700d (~2y)</span>
+        </div>
+        <div class="field">
+          <label>Start Date (past uncompleted days turn red)</label>
+          <input type="date" id="chStartDate" onchange="updateChallengeStartDate(this.value)" />
         </div>
         <div class="toggle-group">
           <button class="toggle-btn active" id="modeShuffled" onclick="setChallengeMode('shuffled')">🔀 Shuffled / Random</button>
@@ -1256,6 +1299,7 @@
         </div>
         <div class="meta-row">
           <span id="challengeCompletedAmt">Saved: ₹0</span>
+          <span id="challengeMissedLabel" class="c-danger" style="display:none;">0 Missed</span>
           <span id="challengeSumLabel">Total: ₹0</span>
         </div>
       </div>
@@ -1263,7 +1307,19 @@
       <div class="card">
         <div class="card-header">
           <span class="card-title">Challenge Board</span>
-          <span class="label">Tap day to complete</span>
+          <span class="label" id="challengeBoardMeta">Tap day to complete</span>
+        </div>
+        <div class="chips" id="challengeFilterChips">
+          <span class="chip active" data-ch-filter="all" onclick="setChallengeFilter('all')">All</span>
+          <span class="chip" data-ch-filter="missed" onclick="setChallengeFilter('missed')">Missed</span>
+          <span class="chip" data-ch-filter="pending" onclick="setChallengeFilter('pending')">Pending</span>
+          <span class="chip" data-ch-filter="done" onclick="setChallengeFilter('done')">Done</span>
+        </div>
+        <div class="legend-row" style="margin-top:0;margin-bottom:10px;">
+          <span><i class="legend-dot" style="background:var(--accent-soft);border:1px solid var(--accent);"></i>Done</span>
+          <span><i class="legend-dot" style="background:var(--gold-soft);border:1px solid var(--gold);"></i>Today</span>
+          <span><i class="legend-dot" style="background:var(--danger-soft);border:1px solid var(--danger);"></i>Missed</span>
+          <span><i class="legend-dot" style="background:var(--surface-2);border:1px solid var(--border);"></i>Upcoming</span>
         </div>
         <div class="challenge-grid" id="challengeGrid"></div>
       </div>
@@ -1500,6 +1556,7 @@
     const STORAGE_KEY = 'savemate_challenge_v2';
     let toastTimer = null;
     let expenseFilter = 'All';
+    let challengeFilter = 'all';
     let editingPhysicalTaskId = null;
     let selectedConsistencyDate = '';
 
@@ -1510,6 +1567,43 @@
       const m = String(d.getMonth() + 1).padStart(2, '0');
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
+    }
+
+    function addDaysISO(iso, offsetDays) {
+      if (!iso || typeof iso !== 'string') return '';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return '';
+      const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(d.getTime())) return '';
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateChallenge(iso) {
+      if (!iso || typeof iso !== 'string') return '';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return '';
+      const y = Number(parts[0]);
+      const dt = new Date(y, Number(parts[1]) - 1, Number(parts[2]));
+      if (isNaN(dt.getTime())) return '';
+      const currentYear = new Date().getFullYear();
+      if (y !== currentYear) {
+        return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' });
+      }
+      return dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    }
+
+    function getChallengeItemDate(item, idx) {
+      if (item && typeof item.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item.date)) {
+        return item.date;
+      }
+      if (state && state.challenge && state.challenge.startDate) {
+        return addDaysISO(state.challenge.startDate, idx);
+      }
+      return '';
     }
 
     function getIsoDaysAgo(daysAgo) {
@@ -1631,6 +1725,7 @@
           target: 2000,
           days: 20,
           mode: 'shuffled',
+          startDate: '',
           items: []
         },
         savings: [],
@@ -1646,6 +1741,7 @@
       const base = defaultState();
       if (!parsed || typeof parsed !== 'object') return base;
       const phys = parsed.physical && typeof parsed.physical === 'object' ? parsed.physical : {};
+      const ch = parsed.challenge && typeof parsed.challenge === 'object' ? parsed.challenge : {};
       return {
         ...base,
         ...parsed,
@@ -1657,8 +1753,9 @@
         goal: { ...base.goal, ...(parsed.goal && typeof parsed.goal === 'object' ? parsed.goal : {}) },
         challenge: {
           ...base.challenge,
-          ...(parsed.challenge && typeof parsed.challenge === 'object' ? parsed.challenge : {}),
-          items: Array.isArray(parsed.challenge && parsed.challenge.items) ? parsed.challenge.items : []
+          ...ch,
+          startDate: typeof ch.startDate === 'string' ? ch.startDate : '',
+          items: Array.isArray(ch.items) ? ch.items : []
         },
         savings: Array.isArray(parsed.savings) ? parsed.savings : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
@@ -1906,6 +2003,27 @@
       safeSave();
     }
 
+    function setChallengeFilter(filter) {
+      challengeFilter = filter;
+      document.querySelectorAll('[data-ch-filter]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-ch-filter') === filter);
+      });
+      renderGoal();
+    }
+
+    function updateChallengeStartDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return;
+      state.challenge.startDate = isoDate;
+      if (state.challenge.items.length > 0) {
+        state.challenge.items.forEach((item, idx) => {
+          item.date = addDaysISO(isoDate, idx);
+        });
+      }
+      safeSave();
+      renderAll();
+      showToast(`Challenge start date set to ${formatDateChallenge(isoDate)}.`);
+    }
+
     function buildAmounts(total, days, mode) {
       const base = Math.max(days, Math.floor(total));
       const arr = [];
@@ -1913,7 +2031,9 @@
         const sumSeq = (days * (days + 1)) / 2;
         let running = 0;
         for (let i = 1; i <= days; i++) {
-          const val = i === days ? base - running : Math.max(1, Math.round((base * i) / sumSeq));
+          const maxForThis = (base - running) - (days - i);
+          const raw = i === days ? (base - running) : Math.max(1, Math.round((base * i) / sumSeq));
+          const val = i === days ? (base - running) : Math.min(raw, Math.max(1, maxForThis));
           arr.push(val);
           running += val;
         }
@@ -1934,7 +2054,9 @@
         if (i === days - 1) {
           arr.push(Math.max(1, base - running));
         } else {
-          const val = Math.max(1, Math.round((weights[i] / wSum) * base));
+          const maxForThis = (base - running) - (days - 1 - i);
+          const raw = Math.max(1, Math.round((weights[i] / wSum) * base));
+          const val = Math.min(raw, Math.max(1, maxForThis));
           arr.push(val);
           running += val;
         }
@@ -1948,19 +2070,25 @@
 
     function generateChallenge() {
       const target = Number(document.getElementById('chTarget').value);
-      const days = Number(document.getElementById('chDays').value);
-      if (!target || target <= 0 || !days || days < 2 || days > 100) {
-        return showToast('Enter target ₹ and days (2–100).');
+      const rawDays = Number(document.getElementById('chDays').value);
+      const days = Math.floor(rawDays);
+      const startInput = document.getElementById('chStartDate');
+      const startDate = (startInput && startInput.value) ? startInput.value : todayISO();
+      if (!target || target <= 0 || !Number.isFinite(rawDays) || days < 1 || days > 700) {
+        return showToast('Enter target ₹ and days (1–700).');
       }
       const amounts = buildAmounts(target, days, state.challenge.mode);
       state.challenge.target = target;
       state.challenge.days = days;
+      state.challenge.startDate = startDate;
       state.challenge.items = amounts.map((amt, idx) => ({
         day: idx + 1,
+        date: addDaysISO(startDate, idx),
         amount: amt,
         done: false,
         savingId: null
       }));
+      challengeFilter = 'all';
       safeSave();
       renderAll();
       showToast(`${days}-day challenge created!`);
@@ -2209,19 +2337,24 @@
       document.getElementById('homePhysStreak').textContent = `${streaks.current} Day${streaks.current === 1 ? '' : 's'}`;
 
       const chBody = document.getElementById('homeChallengeBody');
-      const nextDay = state.challenge.items.find(i => !i.done);
+      const today = todayISO();
+      const nextIdx = state.challenge.items.findIndex(i => !i.done);
+      const nextDay = nextIdx >= 0 ? state.challenge.items[nextIdx] : null;
       if (state.challenge.items.length === 0) {
         chBody.innerHTML = `<div class="empty-state">No active challenge yet.<br/><button class="btn btn-primary btn-sm" style="margin-top:8px;" onclick="switchPage('goal')">Start Challenge</button></div>`;
       } else if (!nextDay) {
         chBody.innerHTML = `<div class="empty-state"><strong class="c-accent">All ${state.challenge.items.length} days completed! 🏆</strong></div>`;
       } else {
+        const nextDate = getChallengeItemDate(nextDay, nextIdx);
+        const isMissed = Boolean(nextDate && nextDate < today);
+        const dateNote = nextDate ? ` • ${formatDateChallenge(nextDate)}` : '';
         chBody.innerHTML = `
-          <div class="list-item">
+          <div class="list-item" style="${isMissed ? 'border-color:var(--danger);background:var(--danger-soft);' : ''}">
             <div>
-              <strong>Day ${nextDay.day} of ${state.challenge.items.length}</strong>
-              <small>Target today: <span class="c-accent" style="font-weight:700;">${formatINR(nextDay.amount)}</span></small>
+              <strong>Day ${nextDay.day} of ${state.challenge.items.length}${dateNote}</strong>
+              <small>${isMissed ? '<span class="c-danger" style="font-weight:700;">Missed • </span>' : 'Target: '}<span class="${isMissed ? 'c-danger' : 'c-accent'}" style="font-weight:700;">${formatINR(nextDay.amount)}</span></small>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="toggleChallengeDay(${nextDay.day})">Complete</button>
+            <button class="btn ${isMissed ? 'btn-danger' : 'btn-primary'} btn-sm" onclick="toggleChallengeDay(${nextDay.day})">Complete</button>
           </div>
         `;
       }
@@ -2346,13 +2479,25 @@
 
     function renderGoal() {
       const items = state.challenge.items;
-      const doneCount = items.filter(i => i.done).length;
-      const doneAmt = items.filter(i => i.done).reduce((a, i) => a + (Number(i.amount) || 0), 0);
-      const totalAmt = items.reduce((a, i) => a + (Number(i.amount) || 0), 0);
+      const today = todayISO();
+      const enriched = items.map((item, idx) => {
+        const date = getChallengeItemDate(item, idx);
+        const isMissed = Boolean(!item.done && date && date < today);
+        const isToday = Boolean(!item.done && date && date === today);
+        return { item, date, isMissed, isToday };
+      });
+      const doneCount = enriched.filter(e => e.item.done).length;
+      const missedCount = enriched.filter(e => e.isMissed).length;
+      const doneAmt = enriched.filter(e => e.item.done).reduce((a, e) => a + (Number(e.item.amount) || 0), 0);
+      const totalAmt = enriched.reduce((a, e) => a + (Number(e.item.amount) || 0), 0);
       const pct = items.length > 0 ? Math.round((doneCount / items.length) * 100) : 0;
 
       document.getElementById('chTarget').value = state.challenge.target || 2000;
       document.getElementById('chDays').value = state.challenge.days || 20;
+      const startInput = document.getElementById('chStartDate');
+      if (startInput) {
+        startInput.value = state.challenge.startDate || today;
+      }
       document.getElementById('modeShuffled').classList.toggle('active', state.challenge.mode === 'shuffled');
       document.getElementById('modeProgressive').classList.toggle('active', state.challenge.mode === 'progressive');
       document.getElementById('challengeProgressBadge').textContent = `${doneCount}/${items.length} Done`;
@@ -2360,18 +2505,61 @@
       document.getElementById('challengeCompletedAmt').textContent = `Saved: ${formatINR(doneAmt)}`;
       document.getElementById('challengeSumLabel').textContent = `Total: ${formatINR(totalAmt)}`;
 
+      const missedLabel = document.getElementById('challengeMissedLabel');
+      if (missedLabel) {
+        if (missedCount > 0) {
+          missedLabel.style.display = 'inline';
+          missedLabel.textContent = `${missedCount} Missed`;
+        } else {
+          missedLabel.style.display = 'none';
+        }
+      }
+
+      document.querySelectorAll('[data-ch-filter]').forEach(el => {
+        const key = el.getAttribute('data-ch-filter');
+        el.classList.toggle('active', key === challengeFilter);
+        if (key === 'all') el.textContent = `All (${items.length})`;
+        if (key === 'missed') el.textContent = `Missed (${missedCount})`;
+        if (key === 'pending') el.textContent = `Pending (${items.length - doneCount})`;
+        if (key === 'done') el.textContent = `Done (${doneCount})`;
+      });
+
+      const filtered = enriched.filter(e => {
+        if (challengeFilter === 'missed') return e.isMissed;
+        if (challengeFilter === 'pending') return !e.item.done;
+        if (challengeFilter === 'done') return e.item.done;
+        return true;
+      });
+
+      const boardMeta = document.getElementById('challengeBoardMeta');
+      if (boardMeta) {
+        boardMeta.textContent = filtered.length === items.length
+          ? 'Tap day to complete'
+          : `Showing ${filtered.length} of ${items.length}`;
+      }
+
       const grid = document.getElementById('challengeGrid');
       if (items.length === 0) {
-        grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Choose a target & number of days, then tap Create Plan!</div>`;
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">Choose a target, days (1–700), and start date, then tap Create Plan!</div>`;
         return;
       }
-      grid.innerHTML = items.map(i => `
-        <div class="day-card ${i.done ? 'done' : ''}" onclick="toggleChallengeDay(${i.day})">
-          <div class="d-num">Day ${i.day}</div>
-          <div class="d-amt">${formatINR(i.amount)}</div>
-          <div class="d-status">${i.done ? '✓ Done' : 'Tap'}</div>
-        </div>
-      `).join('');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">No ${challengeFilter} days right now.</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(({ item, date, isMissed, isToday }) => {
+        const cls = item.done ? 'done' : (isMissed ? 'missed' : (isToday ? 'today' : ''));
+        const status = item.done ? '✓ Done' : (isMissed ? '✗ Missed' : (isToday ? '• Today' : 'Tap'));
+        const dateText = date ? formatDateChallenge(date) : '';
+        return `
+          <div class="day-card ${cls}" onclick="toggleChallengeDay(${item.day})">
+            <div class="d-num">Day ${item.day}</div>
+            ${dateText ? `<div class="d-date">${dateText}</div>` : ''}
+            <div class="d-amt">${formatINR(item.amount)}</div>
+            <div class="d-status">${status}</div>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderPhysical() {
