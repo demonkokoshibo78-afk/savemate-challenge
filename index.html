@@ -1260,6 +1260,10 @@
 
     <!-- PAGE 4: GOAL (Day-by-Day Saving Challenge) -->
     <section id="page-goal" class="page">
+      <div class="toggle-group" style="margin-bottom:13px;">
+        <button class="toggle-btn active" onclick="switchPage('goal')">🎲 Day-by-Day Plan</button>
+        <button class="toggle-btn" onclick="switchPage('year365')">📅 365-Day ₹1 Plan</button>
+      </div>
       <div class="card">
         <div class="card-header">
           <span class="card-title">🎲 Day-by-Day Challenge</span>
@@ -1322,6 +1326,122 @@
           <span><i class="legend-dot" style="background:var(--surface-2);border:1px solid var(--border);"></i>Upcoming</span>
         </div>
         <div class="challenge-grid" id="challengeGrid"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 4B: 365-DAY ₹1 SAVING CHALLENGE -->
+    <section id="page-year365" class="page">
+      <div class="toggle-group" style="margin-bottom:13px;">
+        <button class="toggle-btn" onclick="switchPage('goal')">🎲 Day-by-Day Plan</button>
+        <button class="toggle-btn active" onclick="switchPage('year365')">📅 365-Day ₹1 Plan</button>
+      </div>
+
+      <!-- ABOVE: Separate Extra Savings -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">✨ Extra Savings</span>
+          <span class="badge badge-gold" id="y365ExtraTotalBadge">Total: ₹0</span>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label>Amount (₹)</label>
+            <input type="number" id="y365ExtraAmt" placeholder="e.g. 500" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="y365ExtraDate" />
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip" onclick="setVal('y365ExtraAmt',50)">₹50</span>
+          <span class="chip" onclick="setVal('y365ExtraAmt',100)">₹100</span>
+          <span class="chip" onclick="setVal('y365ExtraAmt',200)">₹200</span>
+          <span class="chip" onclick="setVal('y365ExtraAmt',500)">₹500</span>
+          <span class="chip" onclick="setVal('y365ExtraAmt',1000)">₹1000</span>
+        </div>
+        <div class="field">
+          <label>Note (Optional)</label>
+          <input type="text" id="y365ExtraNote" placeholder="e.g. Bonus, Cashback, Gift" />
+        </div>
+        <button class="btn btn-primary" onclick="addY365Extra()">+ Add Extra Saving</button>
+        <div class="list" id="y365ExtrasList" style="margin-top:11px;"></div>
+      </div>
+
+      <!-- MIDDLE: 365-Day Plan Controls + Board -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">📅 365-Day ₹1 Plan</span>
+          <span class="badge" id="y365ProgressBadge">0/365 Done</span>
+        </div>
+        <div class="field">
+          <label>Start Date (Day 1 = ₹1, Day 2 = ₹2 ... Day 365 = ₹365)</label>
+          <input type="date" id="y365StartDate" onchange="updateY365StartDate(this.value)" />
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <button class="btn btn-primary btn-sm" style="width:100%;" id="y365MarkNextBtn" onclick="markNextY365Day()">✓ Complete Day 1 (₹1)</button>
+          <button class="btn btn-outline btn-sm" style="width:100%;" onclick="scrollToY365Summary()">↓ View Summary</button>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="y365ProgressBar"></div>
+        </div>
+        <div class="meta-row">
+          <span id="y365SavedMeta">Year: ₹0</span>
+          <span id="y365MissedMeta" class="c-danger" style="display:none;">0 Missed</span>
+          <span>Goal: ₹66,795</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">365-Day Board</span>
+          <span class="label" id="y365BoardMeta">Tap day to save</span>
+        </div>
+        <div class="chips" id="y365FilterChips">
+          <span class="chip active" data-y365-filter="all" onclick="setY365Filter('all')">All (365)</span>
+          <span class="chip" data-y365-filter="missed" onclick="setY365Filter('missed')">Missed (0)</span>
+          <span class="chip" data-y365-filter="pending" onclick="setY365Filter('pending')">Pending (365)</span>
+          <span class="chip" data-y365-filter="done" onclick="setY365Filter('done')">Done (0)</span>
+        </div>
+        <div class="legend-row" style="margin-top:0;margin-bottom:10px;">
+          <span><i class="legend-dot" style="background:var(--accent-soft);border:1px solid var(--accent);"></i>Done</span>
+          <span><i class="legend-dot" style="background:var(--gold-soft);border:1px solid var(--gold);"></i>Today</span>
+          <span><i class="legend-dot" style="background:var(--danger-soft);border:1px solid var(--danger);"></i>Missed</span>
+          <span><i class="legend-dot" style="background:var(--surface-2);border:1px solid var(--border);"></i>Upcoming</span>
+        </div>
+        <div class="challenge-grid" id="y365Grid"></div>
+      </div>
+
+      <!-- BELOW: Total Summary (Year + Extra + Together) -->
+      <div class="card hero-card" id="y365SummaryCard">
+        <div class="card-header">
+          <span class="card-title">📊 365-Day Total Summary</span>
+          <span class="badge" id="y365SummaryPctBadge">0% of Year</span>
+        </div>
+        <div class="label">Grand Total Together (Year + Extra)</div>
+        <div class="balance-val c-accent" id="y365GrandTotal" style="margin:4px 0 12px;">₹0</div>
+        <div class="grid-3">
+          <div class="stat-tile">
+            <small>365-Day Saved</small>
+            <strong class="c-accent" id="y365SumYear">₹0</strong>
+          </div>
+          <div class="stat-tile">
+            <small>Extra Savings</small>
+            <strong class="c-gold" id="y365SumExtra">₹0</strong>
+          </div>
+          <div class="stat-tile">
+            <small>Together</small>
+            <strong id="y365SumTogether">₹0</strong>
+          </div>
+        </div>
+        <div style="display:flex;height:9px;border-radius:999px;overflow:hidden;background:var(--border);margin:12px 0 8px;">
+          <div id="y365RatioYear" style="height:100%;background:var(--accent);width:50%;"></div>
+          <div id="y365RatioExtra" style="height:100%;background:var(--gold);width:50%;"></div>
+        </div>
+        <div class="meta-row" style="margin-top:0;">
+          <span id="y365SummaryDaysLeft">365 days left • ₹66,795 remaining</span>
+          <span id="y365SummaryExtraCount">0 extras</span>
+        </div>
+        <button class="btn btn-outline btn-sm" style="width:100%;margin-top:12px;color:var(--danger);border-color:var(--border);" onclick="resetY365Plan()">Reset 365-Day Plan</button>
       </div>
     </section>
 
@@ -1557,6 +1677,9 @@
     let toastTimer = null;
     let expenseFilter = 'All';
     let challengeFilter = 'all';
+    let y365Filter = 'all';
+    const YEAR365_DAYS = 365;
+    const YEAR365_GOAL = 66795; // 1 + 2 + ... + 365
     let editingPhysicalTaskId = null;
     let selectedConsistencyDate = '';
 
@@ -1728,6 +1851,11 @@
           startDate: '',
           items: []
         },
+        year365: {
+          startDate: '',
+          doneDays: {},
+          extras: []
+        },
         savings: [],
         expenses: [],
         physical: {
@@ -1742,6 +1870,7 @@
       if (!parsed || typeof parsed !== 'object') return base;
       const phys = parsed.physical && typeof parsed.physical === 'object' ? parsed.physical : {};
       const ch = parsed.challenge && typeof parsed.challenge === 'object' ? parsed.challenge : {};
+      const y365 = parsed.year365 && typeof parsed.year365 === 'object' ? parsed.year365 : {};
       return {
         ...base,
         ...parsed,
@@ -1756,6 +1885,11 @@
           ...ch,
           startDate: typeof ch.startDate === 'string' ? ch.startDate : '',
           items: Array.isArray(ch.items) ? ch.items : []
+        },
+        year365: {
+          startDate: typeof y365.startDate === 'string' ? y365.startDate : '',
+          doneDays: y365.doneDays && typeof y365.doneDays === 'object' && !Array.isArray(y365.doneDays) ? y365.doneDays : {},
+          extras: Array.isArray(y365.extras) ? y365.extras : []
         },
         savings: Array.isArray(parsed.savings) ? parsed.savings : [],
         expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
@@ -1863,8 +1997,9 @@
       const target = document.getElementById('page-' + name);
       if (target) target.classList.add('active');
 
+      const activeNav = name === 'year365' ? 'goal' : name;
       document.querySelectorAll('.nav-btn').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-page') === name);
+        b.classList.toggle('active', b.getAttribute('data-page') === activeNav);
       });
 
       const titles = {
@@ -1872,11 +2007,13 @@
         save: 'Savings & Buy-Goal Plan',
         spend: 'Expenses & Daily Chart',
         goal: 'Day-by-Day Saving Challenge',
+        year365: '365-Day ₹1 Saving Plan',
         physical: 'Physical To-Do • 90% Rule',
         streak: 'Consistency Streak Tracker'
       };
       document.getElementById('headerSub').textContent = titles[name] || 'SaveMate Challenge';
       renderAll();
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     function setVal(id, val) {
@@ -1948,6 +2085,15 @@
 
     function deleteSaving(id) {
       state.savings = state.savings.filter(s => s.id !== id);
+      if (state.year365) {
+        Object.keys(state.year365.doneDays || {}).forEach(k => {
+          const entry = state.year365.doneDays[k];
+          if (entry && entry.savingId === id) delete state.year365.doneDays[k];
+        });
+        if (Array.isArray(state.year365.extras)) {
+          state.year365.extras = state.year365.extras.filter(ex => ex.savingId !== id);
+        }
+      }
       safeSave();
       renderAll();
       showToast('Saving deleted.');
@@ -2715,12 +2861,296 @@
       }
     }
 
+    /* ---- 365-Day ₹1 Saving Challenge ---- */
+    function ensureY365State() {
+      if (!state.year365 || typeof state.year365 !== 'object') {
+        state.year365 = { startDate: '', doneDays: {}, extras: [] };
+      }
+      if (!state.year365.doneDays || typeof state.year365.doneDays !== 'object') {
+        state.year365.doneDays = {};
+      }
+      if (!Array.isArray(state.year365.extras)) {
+        state.year365.extras = [];
+      }
+      return state.year365;
+    }
+
+    function updateY365StartDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return;
+      ensureY365State().startDate = isoDate;
+      safeSave();
+      renderYear365();
+      showToast(`365-Day start date set to ${formatDateChallenge(isoDate)}.`);
+    }
+
+    function setY365Filter(filter) {
+      y365Filter = filter;
+      document.querySelectorAll('[data-y365-filter]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-y365-filter') === filter);
+      });
+      renderYear365();
+    }
+
+    function scrollToY365Summary() {
+      const card = document.getElementById('y365SummaryCard');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function toggleY365Day(dayNum) {
+      const y365 = ensureY365State();
+      const key = String(dayNum);
+      const existing = y365.doneDays[key];
+      if (!existing) {
+        const sid = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+        y365.doneDays[key] = { doneAt: todayISO(), savingId: sid };
+        state.savings.unshift({
+          id: sid,
+          amount: dayNum,
+          date: todayISO(),
+          note: `365-Day Plan • Day ${dayNum}`
+        });
+        state.xp += 15;
+        touchStreak();
+        showToast(`365-Day Day ${dayNum} (${formatINR(dayNum)}) saved! +15 XP`);
+      } else {
+        if (existing.savingId) {
+          state.savings = state.savings.filter(s => s.id !== existing.savingId);
+        }
+        delete y365.doneDays[key];
+        state.xp = Math.max(0, state.xp - 15);
+        showToast(`365-Day Day ${dayNum} unmarked.`);
+      }
+      safeSave();
+      renderAll();
+    }
+
+    function markNextY365Day() {
+      const y365 = ensureY365State();
+      for (let d = 1; d <= YEAR365_DAYS; d++) {
+        if (!y365.doneDays[String(d)]) {
+          toggleY365Day(d);
+          return;
+        }
+      }
+      showToast('All 365 days completed! 🏆');
+    }
+
+    function addY365Extra() {
+      const y365 = ensureY365State();
+      const amtEl = document.getElementById('y365ExtraAmt');
+      const dateEl = document.getElementById('y365ExtraDate');
+      const noteEl = document.getElementById('y365ExtraNote');
+      const amt = Number(amtEl && amtEl.value);
+      const date = (dateEl && dateEl.value) || todayISO();
+      const note = (noteEl && noteEl.value.trim()) || 'Extra Saving';
+      if (!amt || amt <= 0) return showToast('Enter a valid extra amount.');
+
+      const sid = Date.now() * 1000 + Math.floor(Math.random() * 1000);
+      y365.extras.unshift({ id: sid, amount: amt, date, note, savingId: sid });
+      state.savings.unshift({
+        id: sid,
+        amount: amt,
+        date,
+        note: `Extra Saving (365d): ${note}`
+      });
+      state.xp += 10;
+      touchStreak();
+      if (amtEl) amtEl.value = '';
+      if (noteEl) noteEl.value = '';
+      safeSave();
+      renderAll();
+      showToast(`Extra ${formatINR(amt)} added! (+10 XP)`);
+    }
+
+    function deleteY365Extra(id) {
+      const y365 = ensureY365State();
+      const target = y365.extras.find(ex => ex.id === id);
+      if (target && target.savingId) {
+        state.savings = state.savings.filter(s => s.id !== target.savingId);
+      }
+      y365.extras = y365.extras.filter(ex => ex.id !== id);
+      safeSave();
+      renderAll();
+      showToast('Extra saving removed.');
+    }
+
+    function resetY365Plan() {
+      const y365 = ensureY365State();
+      const hasData = Object.keys(y365.doneDays).length > 0 || y365.extras.length > 0;
+      if (!hasData) return showToast('365-Day plan is already empty.');
+      if (!confirm('Reset all 365-Day progress and extra savings?')) return;
+      const linkedIds = new Set();
+      Object.values(y365.doneDays).forEach(entry => {
+        if (entry && entry.savingId) linkedIds.add(entry.savingId);
+      });
+      y365.extras.forEach(ex => {
+        if (ex && ex.savingId) linkedIds.add(ex.savingId);
+      });
+      if (linkedIds.size > 0) {
+        state.savings = state.savings.filter(s => !linkedIds.has(s.id));
+      }
+      state.year365 = { startDate: todayISO(), doneDays: {}, extras: [] };
+      y365Filter = 'all';
+      safeSave();
+      renderAll();
+      showToast('365-Day plan reset.');
+    }
+
+    function renderYear365() {
+      const y365 = ensureY365State();
+      const today = todayISO();
+      const startDate = y365.startDate || today;
+
+      const startInput = document.getElementById('y365StartDate');
+      if (startInput) startInput.value = startDate;
+      const extraDateInput = document.getElementById('y365ExtraDate');
+      if (extraDateInput && !extraDateInput.value) extraDateInput.value = today;
+
+      // Extra savings calculations & list
+      const extraTotal = y365.extras.reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+      const extraBadge = document.getElementById('y365ExtraTotalBadge');
+      if (extraBadge) extraBadge.textContent = `Total: ${formatINR(extraTotal)}`;
+
+      const extrasList = document.getElementById('y365ExtrasList');
+      if (extrasList) {
+        if (y365.extras.length === 0) {
+          extrasList.innerHTML = `<div class="empty-state" style="padding:10px;">No extra savings yet. Add bonuses, gifts, or spare cash above!</div>`;
+        } else {
+          extrasList.innerHTML = y365.extras.map(ex => `
+            <div class="list-item" style="padding:9px 11px;">
+              <div style="min-width:0;">
+                <strong style="font-size:0.84rem;">${escapeHTML(ex.note || 'Extra Saving')}</strong>
+                <small>${formatDateChallenge(ex.date) || ex.date}</small>
+              </div>
+              <div class="list-right">
+                <span class="c-gold" style="font-weight:800;">+${formatINR(ex.amount)}</span>
+                <button class="del-btn" onclick="deleteY365Extra(${ex.id})" aria-label="Delete extra saving">✕</button>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // 365-Day board enrichment
+      const days = [];
+      let doneCount = 0;
+      let missedCount = 0;
+      let yearSaved = 0;
+      let nextPendingDay = null;
+
+      for (let d = 1; d <= YEAR365_DAYS; d++) {
+        const done = Boolean(y365.doneDays[String(d)]);
+        const date = addDaysISO(startDate, d - 1);
+        const isMissed = Boolean(!done && date && date < today);
+        const isToday = Boolean(!done && date && date === today);
+        if (done) {
+          doneCount++;
+          yearSaved += d;
+        } else {
+          if (nextPendingDay === null) nextPendingDay = d;
+          if (isMissed) missedCount++;
+        }
+        days.push({ day: d, amount: d, date, done, isMissed, isToday });
+      }
+
+      const yearPct = Math.round((yearSaved / YEAR365_GOAL) * 100);
+      const dayPct = Math.round((doneCount / YEAR365_DAYS) * 100);
+      const grandTotal = yearSaved + extraTotal;
+      const remainingYear = Math.max(0, YEAR365_GOAL - yearSaved);
+
+      const progBadge = document.getElementById('y365ProgressBadge');
+      if (progBadge) progBadge.textContent = `${doneCount}/365 Done`;
+      const progBar = document.getElementById('y365ProgressBar');
+      if (progBar) progBar.style.width = dayPct + '%';
+      const savedMeta = document.getElementById('y365SavedMeta');
+      if (savedMeta) savedMeta.textContent = `Year: ${formatINR(yearSaved)}`;
+      const missedMeta = document.getElementById('y365MissedMeta');
+      if (missedMeta) {
+        if (missedCount > 0) {
+          missedMeta.style.display = 'inline';
+          missedMeta.textContent = `${missedCount} Missed`;
+        } else {
+          missedMeta.style.display = 'none';
+        }
+      }
+
+      const nextBtn = document.getElementById('y365MarkNextBtn');
+      if (nextBtn) {
+        if (nextPendingDay === null) {
+          nextBtn.textContent = '🏆 All 365 Days Done!';
+          nextBtn.disabled = true;
+        } else {
+          nextBtn.disabled = false;
+          nextBtn.textContent = `✓ Save Day ${nextPendingDay} (${formatINR(nextPendingDay)})`;
+        }
+      }
+
+      document.querySelectorAll('[data-y365-filter]').forEach(el => {
+        const key = el.getAttribute('data-y365-filter');
+        el.classList.toggle('active', key === y365Filter);
+        if (key === 'all') el.textContent = `All (${YEAR365_DAYS})`;
+        if (key === 'missed') el.textContent = `Missed (${missedCount})`;
+        if (key === 'pending') el.textContent = `Pending (${YEAR365_DAYS - doneCount})`;
+        if (key === 'done') el.textContent = `Done (${doneCount})`;
+      });
+
+      const filtered = days.filter(item => {
+        if (y365Filter === 'missed') return item.isMissed;
+        if (y365Filter === 'pending') return !item.done;
+        if (y365Filter === 'done') return item.done;
+        return true;
+      });
+
+      const boardMeta = document.getElementById('y365BoardMeta');
+      if (boardMeta) {
+        boardMeta.textContent = filtered.length === YEAR365_DAYS
+          ? 'Tap day to save'
+          : `Showing ${filtered.length} of ${YEAR365_DAYS}`;
+      }
+
+      const grid = document.getElementById('y365Grid');
+      if (grid) {
+        if (filtered.length === 0) {
+          grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1;">No ${y365Filter} days right now.</div>`;
+        } else {
+          grid.innerHTML = filtered.map(item => {
+            const cls = item.done ? 'done' : (item.isMissed ? 'missed' : (item.isToday ? 'today' : ''));
+            const status = item.done ? '✓ Saved' : (item.isMissed ? '✗ Missed' : (item.isToday ? '• Today' : 'Tap'));
+            const dateText = item.date ? formatDateChallenge(item.date) : '';
+            return `
+              <div class="day-card ${cls}" onclick="toggleY365Day(${item.day})">
+                <div class="d-num">Day ${item.day}</div>
+                ${dateText ? `<div class="d-date">${dateText}</div>` : ''}
+                <div class="d-amt">${formatINR(item.amount)}</div>
+                <div class="d-status">${status}</div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      // BELOW: Summary (Year Saving + Extra + Grand Total Together)
+      document.getElementById('y365SummaryPctBadge').textContent = `${yearPct}% of ₹66,795`;
+      document.getElementById('y365GrandTotal').textContent = formatINR(grandTotal);
+      document.getElementById('y365SumYear').textContent = formatINR(yearSaved);
+      document.getElementById('y365SumExtra').textContent = formatINR(extraTotal);
+      document.getElementById('y365SumTogether').textContent = formatINR(grandTotal);
+      document.getElementById('y365SummaryDaysLeft').textContent = `${YEAR365_DAYS - doneCount} days left • ${formatINR(remainingYear)} remaining`;
+      document.getElementById('y365SummaryExtraCount').textContent = `${y365.extras.length} extra${y365.extras.length === 1 ? '' : 's'}`;
+
+      const ratioYearPct = grandTotal > 0 ? Math.round((yearSaved / grandTotal) * 100) : 50;
+      const ratioExtraPct = grandTotal > 0 ? 100 - ratioYearPct : 50;
+      document.getElementById('y365RatioYear').style.width = ratioYearPct + '%';
+      document.getElementById('y365RatioExtra').style.width = ratioExtraPct + '%';
+    }
+
     function renderAll() {
       const totals = getTotals();
       renderHome(totals);
       renderSave(totals);
       renderSpend(totals);
       renderGoal();
+      renderYear365();
       renderPhysical();
       renderStreak();
     }
@@ -2926,6 +3356,8 @@
       document.getElementById('saveDate').value = todayISO();
       document.getElementById('expDate').value = todayISO();
       document.getElementById('physDate').value = todayISO();
+      const y365ExtraDate = document.getElementById('y365ExtraDate');
+      if (y365ExtraDate) y365ExtraDate.value = todayISO();
       document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
       document.getElementById('settingsOverlay').addEventListener('click', function(e) {
         if (e.target === this) closeSettings();
