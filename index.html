@@ -1444,8 +1444,8 @@
           <label>Goal Weight (for 90% Consistency Rule)</label>
           <select id="physTaskWeight">
             <option value="core">Core Goal (shares remaining %)</option>
-            <option value="minor10">10% Goal (-10% if missed)</option>
-            <option value="minor5">5% Goal (-5% if missed)</option>
+            <option value="minor10">10% Goal (+10% ticked / -10% missed)</option>
+            <option value="minor5">5% Goal (+5% ticked / -5% missed)</option>
           </select>
         </div>
         <button class="btn btn-primary" id="physSaveBtn" onclick="savePhysicalTask()">Add Task</button>
@@ -1495,9 +1495,10 @@
           <span class="badge">Live Math</span>
         </div>
         <div class="help-box" style="margin-bottom:0;">
+          <strong>Ticking a task increases</strong> your daily score by its weight; <strong>leaving it unticked decreases</strong> your score from 100%.<br/><br/>
           <strong>• Core Goals</strong> share the remaining percentage up to 100%.<br/>
-          <strong>• 10% Goal (-10% if missed):</strong> Missing it alone leaves you at <strong>90%</strong> (still consistent ✓).<br/>
-          <strong>• 5% Goal (-5% if missed):</strong> Missing it alone leaves you at <strong>95%</strong> (still consistent ✓).<br/>
+          <strong>• 10% Goal (+10% / -10%):</strong> Ticked adds <strong>+10%</strong>; missed decreases to <strong>90%</strong> (still consistent ✓).<br/>
+          <strong>• 5% Goal (+5% / -5%):</strong> Ticked adds <strong>+5%</strong>; missed decreases to <strong>95%</strong> (still consistent ✓).<br/>
           <strong>• Missing both (-10% and -5%):</strong> Drops your score to <strong>85%</strong>, breaking the ≥90% streak.
         </div>
       </div>
@@ -1766,6 +1767,11 @@
       return weightMap;
     }
 
+    function formatPct(num) {
+      const n = Math.round((Number(num) || 0) * 10) / 10;
+      return Number.isInteger(n) ? `${n}%` : `${n.toFixed(1)}%`;
+    }
+
     function getPhysicalDayStats(isoDate) {
       const tasks = Array.isArray(state.physical.tasks) ? state.physical.tasks : [];
       const total = tasks.length;
@@ -1775,17 +1781,19 @@
 
       const weightMap = getPhysicalTaskWeightMap();
       const rawPct = tasks.reduce((sum, t) => sum + (validDoneIds.includes(t.id) ? (weightMap[t.id] || 0) : 0), 0);
-      const missedPct = Math.max(0, 100 - rawPct);
-      const pct = total > 0 ? Math.round(rawPct) : 0;
+      const missedPctRaw = Math.max(0, 100 - rawPct);
+      const pct = total > 0 ? Math.round(rawPct * 10) / 10 : 0;
 
       const pctRemaining = Math.max(0, 90 - rawPct);
       const remaining = pctRemaining > 0.01 ? `${Math.ceil(pctRemaining)}%` : '0%';
       const consistent = total > 0 && rawPct >= 89.9;
       const mathText = total === 0
         ? 'Add tasks to begin'
-        : (missedPct < 0.01 ? '100% (No deductions)' : `100% - ${Math.round(missedPct)}% = ${pct}%`);
+        : (missedPctRaw < 0.01
+          ? `+${formatPct(rawPct)} (No deductions)`
+          : `100% − ${formatPct(missedPctRaw)} = ${formatPct(rawPct)}`);
 
-      return { total, completed, pct, missedPct: Math.round(missedPct), remaining, consistent, validDoneIds, weightMap, mathText };
+      return { total, completed, pct, rawPct, missedPct: Math.round(missedPctRaw * 10) / 10, remaining, consistent, validDoneIds, weightMap, mathText };
     }
 
     function defaultState() {
@@ -2370,14 +2378,24 @@
       const dateInput = document.getElementById('physDate');
       const iso = (dateInput && dateInput.value) || todayISO();
       const prev = getPhysicalDayStats(iso);
+      const task = state.physical.tasks.find(t => t.id === taskId);
+      const weight = prev.weightMap[taskId] || 0;
       const current = Array.isArray(state.physical.logs[iso]) ? state.physical.logs[iso].slice() : [];
       const idx = current.indexOf(taskId);
-      if (idx >= 0) current.splice(idx, 1);
+      const wasChecked = idx >= 0;
+      if (wasChecked) current.splice(idx, 1);
       else current.push(taskId);
       state.physical.logs[iso] = current;
       const next = getPhysicalDayStats(iso);
-      if (!prev.consistent && next.consistent) {
-        showToast('🔥 90% Consistent achieved!');
+      const label = task ? task.name : 'Task';
+      if (!wasChecked) {
+        if (!prev.consistent && next.consistent) {
+          showToast(`🔥 90% Consistent! (+${formatPct(weight)} → ${formatPct(next.pct)})`);
+        } else {
+          showToast(`✓ ${label}: +${formatPct(weight)} (Total: ${formatPct(next.pct)})`);
+        }
+      } else {
+        showToast(`${label} unticked: −${formatPct(weight)} (Total: ${formatPct(next.pct)})`);
       }
       safeSave();
       renderAll();
@@ -2761,11 +2779,12 @@
       if (dateInput && !dateInput.value) dateInput.value = todayISO();
       const iso = (dateInput && dateInput.value) || todayISO();
       const stats = getPhysicalDayStats(iso);
+      const isPast = iso < todayISO();
 
       const bar = document.getElementById('physProgressBar');
       bar.style.width = stats.pct + '%';
-      bar.style.background = stats.consistent ? 'var(--accent)' : (stats.pct > 0 ? 'var(--gold)' : 'var(--accent)');
-      document.getElementById('physProgressText').textContent = `${stats.completed} / ${stats.total} completed (${stats.pct}%)`;
+      bar.style.background = stats.consistent ? 'var(--accent)' : (stats.pct > 0 ? 'var(--gold)' : 'var(--danger)');
+      document.getElementById('physProgressText').textContent = `${stats.completed} / ${stats.total} done (${formatPct(stats.pct)})`;
 
       const badge = document.getElementById('physThresholdBadge');
       const needText = document.getElementById('physNeedText');
@@ -2776,11 +2795,11 @@
       } else if (stats.consistent) {
         badge.textContent = '✓ Consistent (≥90%)';
         badge.className = 'badge';
-        needText.textContent = stats.mathText;
+        needText.innerHTML = `<span class="c-accent">+${formatPct(stats.pct)}</span>${stats.missedPct > 0 ? ` • <span class="c-danger">−${formatPct(stats.missedPct)}</span>` : ''}`;
       } else {
-        badge.textContent = `Need ${stats.remaining} more for 90%`;
-        badge.className = 'badge badge-gold';
-        needText.textContent = stats.mathText;
+        badge.textContent = isPast ? `Missed (−${formatPct(stats.missedPct)})` : `Need ${stats.remaining} more for 90%`;
+        badge.className = stats.pct === 0 || isPast ? 'badge badge-danger' : 'badge badge-gold';
+        needText.innerHTML = `<span class="c-accent">+${formatPct(stats.pct)}</span> • <span class="c-danger">−${formatPct(stats.missedPct)}</span>`;
       }
 
       document.getElementById('physTaskCount').textContent = `${stats.total} task${stats.total === 1 ? '' : 's'}`;
@@ -2792,19 +2811,22 @@
 
       list.innerHTML = state.physical.tasks.map(t => {
         const checked = stats.validDoneIds.includes(t.id);
-        const w = Math.round(stats.weightMap[t.id] || 0);
+        const wStr = formatPct(stats.weightMap[t.id] || 0);
         const wt = normalizeWeightType(t.weightType);
-        const wBadge = wt === 'minor10'
-          ? `<span class="badge badge-gold" style="font-size:0.62rem;padding:2px 6px;">${w}% (-10%)</span>`
-          : (wt === 'minor5'
-            ? `<span class="badge badge-cyan" style="font-size:0.62rem;padding:2px 6px;">${w}% (-5%)</span>`
-            : `<span class="badge" style="font-size:0.62rem;padding:2px 6px;">Core ${w}%</span>`);
+        const roleLabel = wt === 'minor10' ? '' : (wt === 'minor5' ? '' : 'Core ');
+        const wBadge = checked
+          ? `<span class="badge" style="font-size:0.62rem;padding:2px 6px;">${roleLabel}+${wStr} ✓</span>`
+          : `<span class="badge badge-danger" style="font-size:0.62rem;padding:2px 6px;">${roleLabel}−${wStr}</span>`;
+        const impactNote = checked
+          ? `<span class="c-accent">Added +${wStr}</span>`
+          : `<span class="c-danger">${isPast ? 'Missed' : 'Not done'}: −${wStr}</span>`;
+        const subText = t.target ? `${escapeHTML(t.target)} • ${impactNote}` : impactNote;
         return `
           <div class="phys-task-item ${checked ? 'checked' : ''}">
             <div class="phys-check" onclick="togglePhysicalTask('${escapeHTML(t.id)}')">${checked ? '✓' : ''}</div>
             <div class="phys-task-body" onclick="togglePhysicalTask('${escapeHTML(t.id)}')">
               <strong>${escapeHTML(t.name)} ${wBadge}</strong>
-              ${t.target ? `<small>${escapeHTML(t.target)}</small>` : ''}
+              <small>${subText}</small>
             </div>
             <div class="list-right" style="gap:2px;">
               <button class="del-btn" onclick="editPhysicalTask('${escapeHTML(t.id)}')" aria-label="Edit">✎</button>
